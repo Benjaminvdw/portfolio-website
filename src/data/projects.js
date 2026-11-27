@@ -2,12 +2,13 @@ import artroller from '../assets/artroller.jpg'
 import iambenji from '../assets/iambenji.jpg'
 import bramblebeat from '../assets/bramblebeat.jpg'
 import tapelogs from '../assets/tapelogs.png'
+import cdrip from '../assets/cdrip.png'
 import {
-    siCloudflare, siCloudflareworkers, siGodotengine, siJetpackcompose, siKotlin, siNextdotjs,
-    siPython, siReact, siSupabase, siTailwindcss, siThreedotjs, siTypescript, siVite,
+    siCloudflare, siCloudflareworkers, siGodotengine, siJetpackcompose, siKotlin, siMusicbrainz, siNextdotjs,
+    siPython, siRust, siReact, siSupabase, siTailwindcss, siThreedotjs, siTypescript, siVite,
 } from 'simple-icons'
 
-// `track` numbers the projects like an LP tracklist. `tech` holds simple-icons logos. Descriptions live in src/locales/*.js under portfolio.projects[id].
+// `track` numbers the projects like an LP tracklist. `tech` holds simple-icons logos. `url` is optional for projects without a live site. Descriptions live in src/locales/*.js under portfolio.projects[id].
 export const projects = [
     {
         id: 'tapelogs',
@@ -42,5 +43,13 @@ export const projects = [
         tech: [siGodotengine, siPython],
         image: bramblebeat,
         url: 'https://benjaminvdw.itch.io/bramblebeat'
+    },
+    {
+        id: 'cdrip',
+        track: 'C1',
+        title: 'cdrip',
+        tech: [siRust, siMusicbrainz],
+        image: cdrip,
+        github: 'https://github.com/Benjaminvdw/cdrip'
     },
 ]

@@ -22,7 +22,7 @@ function TechIcons({ tech }) {
 
 function ProjectLinks({ project, viewLive }) {
     const links = [
-        { href: project.url, label: viewLive },
+        project.url && { href: project.url, label: viewLive },
         project.github && { href: project.github, label: 'GitHub' },
     ].filter(Boolean)
 
