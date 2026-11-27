@@ -15,6 +15,7 @@ export default {
             tapelogs: 'Native Android-app om albums te loggen, te beoordelen en te reviewen, solo gebouwd met Kotlin en Jetpack Compose. Het dagboek werkt offline (Room), accounts, reviews en vrienden draaien op Supabase. Scan de barcode van een plaat met ML Kit om hem op vinyl te vinden, met Discogs- en eBay-prijzen via een Cloudflare Worker.',
             artoller: 'Mock website voor een rhythm-game controller, gebouwd met Next.js, TypeScript en TailwindCSS. Volledig responsive design, zodat de site goed werkt op elk schermformaat.',
             iambenji: 'Persoonlijke website en blog gebouwd met React 19 en Vite, met een backend op Cloudflare Pages Functions en Cloudflare KV. Bevat een interactieve 3D-globe met bezoekerspins (Three.js), een prikbord met tekenfunctie en een contactformulier via Resend.',
+            cdrip: 'Command-line tool in Rust om audio-cd\'s direct in je muziekbibliotheek te rippen. Zoekt de cd op via MusicBrainz, ript met cdparanoia en encodeert tegelijk naar FLAC, MP3 of Opus. Elk bestand krijgt tags en de albumhoes, en met watch-modus rip je een hele stapel cd\'s achter elkaar.',
             bramblebeat: '2-speler co-op rhythm-game, ontwikkeld in een team met 5 medestudenten tijdens een interne game jam, die het team heeft gewonnen. Als team captain was ik verantwoordelijk voor zowel de front-end als de back-end.'
         }
     },
