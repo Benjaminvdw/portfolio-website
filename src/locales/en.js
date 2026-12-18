@@ -15,8 +15,7 @@ export default {
                 { text: 'that', stretch: { 1: { scale: 2.1, delay: 230 } } },
             ],
             [
-                { text: 'stands', scriptChrome: true },
-                { text: 'out.', stretch: { 0: { scale: 2.3, delay: 300 } } },
+                { text: 'stands out', scriptChrome: true, accentPeriod: true },
             ],
         ],
         viewWork: 'View my work',
