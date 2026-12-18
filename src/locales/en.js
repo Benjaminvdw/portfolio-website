@@ -2,14 +2,33 @@ export default {
     nav: { work: 'Work', contact: 'Contact', about: 'About me' },
     hero: {
         name: 'Benjamin van der Westen',
-        title: 'I build websites and Android apps',
-        subtitle: 'Fullstack developer and student at MediaCollege Amsterdam, open to an internship.',
-        photoAlt: 'Portrait of Benjamin van der Westen',
+        role: 'Fullstack developer',
+        fullTitle: "Let's create a website that stands out.",
+        lines: [
+            [
+                { text: "Let's", stretch: { 1: { scale: 2.35, delay: 0 } } },
+                { text: 'create', stretch: { 3: { scale: 2.15, delay: 90 } } },
+                { text: 'a' },
+            ],
+            [
+                { text: 'website', stretch: { 2: { scale: 2.4, delay: 160 } } },
+                { text: 'that', stretch: { 1: { scale: 2.1, delay: 230 } } },
+            ],
+            [
+                { text: 'stands', scriptChrome: true },
+                { text: 'out.', stretch: { 0: { scale: 2.3, delay: 300 } } },
+            ],
+        ],
         viewWork: 'View my work',
-        contact: 'Get in touch'
+        contact: 'Get in touch',
+        scrollToWork: 'Scroll to my work',
+        sceneLabel: 'Two 3D liquid chrome four-point stars'
     },
     portfolio: {
         title: 'My work',
+        pauseMarquee: 'Pause',
+        playMarquee: 'Play',
+        closeDetails: 'Close details',
         viewLive: 'View live',
         projects: {
             tapelogs: 'Native Android app for logging, rating and reviewing albums, built solo with Kotlin and Jetpack Compose. The diary works offline (Room), while accounts, reviews and friends run on Supabase. Scan a record\'s barcode with ML Kit to find it on vinyl, with Discogs and eBay prices via a Cloudflare Worker.',
@@ -22,15 +41,15 @@ export default {
     about: {
         title: 'About me',
         body: [
-            'I\'m Benjamin, a student at MediaCollege Amsterdam. I build websites and web apps, usually with a stack of React, Tailwind and Vite, and lately an Android app in Kotlin. To me, how something feels matters just as much as how it works under the hood.',
-            'Away from the screen I play games, go on long walks in nature and collect records.'
+            'Hey! My name is Benjamin. I am a student at Mediacollege Amsterdam. Now building websites, web apps and mobile applications, I used to be a video editor and motion designer. I use these skills to develop clean and catchy websites.',
+            'Away from the screen I like to go on long walks, listen to music or hunt for vinyls.'
         ],
         facts: [
-            ['Studying', 'MediaCollege Amsterdam'],
+            ['Studying', 'Mediacollege Amsterdam'],
             ['Works with', 'React, Tailwind, Vite, Kotlin'],
             ['Looking for', 'An internship (for now)'],
         ],
-        photoAlt: 'Me on a walk in the woods'
+        photoAlt: 'Portrait of Benjamin van der Westen'
     },
     contact: {
         title: 'Contact',
@@ -40,7 +59,7 @@ export default {
         email: 'Email',
         emailPlaceholder: 'your@email.com',
         message: 'Message',
-        messagePlaceholder: 'What would you like to discuss?',
+        messagePlaceholder: 'What would you like to discuss',
         sending: 'Sending…',
         send: 'Send message',
         successTitle: 'Message sent',
