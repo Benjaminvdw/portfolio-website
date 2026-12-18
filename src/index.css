@@ -1,41 +1,352 @@
 @import "tailwindcss";
 @import "@fontsource-variable/instrument-sans";
-@import "@fontsource-variable/source-code-pro";
 
 @theme {
-  /* Brand palette */
-  --color-ink: #262001;
-  --color-olive: #736027;
-  --color-bark: #594725;
-  --color-sand: #D9C9BA;
-  --color-stone: #A6998F;
+  /* Nocturne midnight-plum & dusty-lavender palette (#08080D, #161426, #262240, #514C73, #857CA6) */
+  --color-deep: #08080d;
+  --color-canvas: #0e0d18;
+  --color-card: #161426;
+  --color-raised: #262240;
+  --color-raised-hover: #353054;
+  --color-dusk: #514c73;
 
-  /* Warm ramp built around the palette: page, cards, raised fills, text roles */
-  --color-paper: #F3ECE2;
-  --color-card: #FAF6F0;
-  --color-raised: #E8DED1;
-  --color-muted: #75695A;
-  /* Olive lifted for text and accents on the dark footer */
-  --color-olive-light: #B39A55;
+  --color-ink: #f1eff7;
+  --color-secondary: #b8b2cc;
+  --color-muted: #857ca6;
+
+  --color-accent: #857ca6;
+  --color-ok: #4cc38a;
+  --color-danger: #e5484d;
 
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Source Code Pro Variable", ui-monospace, monospace;
+  --font-display: "Hanken Grotesk", "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Pinyon Script", cursive;
 
-  /* One easing curve for every transition */
+  /* One easing curve across every transition */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
+  :root {
+    color-scheme: dark;
   }
+
+  html {
+    overflow-x: clip;
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
-    background-color: var(--color-paper);
+    overflow-x: clip;
+    background-color: var(--color-canvas);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
   }
+
   :focus-visible {
-    outline: 2px solid var(--color-olive);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+}
+
+/* Custom ball cursor on fine-pointer desktop devices (preserves native I-beam inside text fields) */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select,
+  html.has-custom-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+
+.hero-lock-point[data-cursor-locked="true"] .hero-lock-dot {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+/* Smoked midnight-indigo surface step with quiet hairline & machined top edge */
+.surface-card {
+  background-color: var(--color-card);
+  border: 1px solid rgba(241, 239, 247, 0.08);
+  box-shadow: inset 0 1px 0 rgba(241, 239, 247, 0.08);
+}
+
+/* Borderless dark control with quiet cursor-tracking neutral hover sheen */
+.surface-metal {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-raised);
+  border: 0;
+  isolation: isolate;
+}
+
+.surface-metal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    132px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(241, 239, 247, 0.14),
+    transparent 70%
+  );
+  transition: opacity 180ms var(--ease-out);
+  pointer-events: none;
+}
+
+.surface-metal:hover {
+  background-color: var(--color-raised-hover);
+}
+
+.surface-metal:hover::before {
+  opacity: 1;
+}
+
+/* Borderless top navigation item with smooth surface fill + cursor hover sheen */
+.nav-item {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  isolation: isolate;
+}
+
+.nav-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    96px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(241, 239, 247, 0.12),
+    transparent 72%
+  );
+  transition: opacity 180ms var(--ease-out);
+  pointer-events: none;
+}
+
+.nav-item:hover {
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.nav-item:hover::before {
+  opacity: 1;
+}
+
+/* Borderless primary button with crisp neutral hover sheen */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-ink);
+  color: var(--color-deep);
+  border: 0;
+  isolation: isolate;
+}
+
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    140px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.92),
+    transparent 72%
+  );
+  transition: opacity 180ms var(--ease-out);
+  pointer-events: none;
+}
+
+.btn-primary:hover {
+  background-color: #ffffff;
+}
+
+.btn-primary:hover::before {
+  opacity: 1;
+}
+
+/* Smooth vertical edge fade so crisp About silk wave ribbons dissolve cleanly without a hard seam */
+.about-wave-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 12%,
+    black 84%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 12%,
+    black 84%,
+    transparent 100%
+  );
+}
+
+/* Smooth single-ramp tonal transition from page canvas (#0e0d18) into deep footer (#08080d) */
+.surface-contact-fade {
+  background: linear-gradient(
+    to bottom,
+    var(--color-canvas) 0%,
+    var(--color-deep) 160px,
+    var(--color-deep) 100%
+  );
+}
+
+/* Feathered masks for selective scraped-metallic background zones (zero hard seams or box borders) */
+.metal-mask-hero-outer {
+  mask-image:
+    radial-gradient(
+      ellipse 44% 32% at 14% 34%,
+      black 0%,
+      rgba(0, 0, 0, 0.45) 48%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 44% 30% at 86% 64%,
+      black 0%,
+      rgba(0, 0, 0, 0.45) 48%,
+      transparent 100%
+    );
+  -webkit-mask-image:
+    radial-gradient(
+      ellipse 44% 32% at 14% 34%,
+      black 0%,
+      rgba(0, 0, 0, 0.45) 48%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 44% 30% at 86% 64%,
+      black 0%,
+      rgba(0, 0, 0, 0.45) 48%,
+      transparent 100%
+    );
+}
+
+/* Soft dark scrim behind the About copy column so text stays high-contrast over passing wave crests */
+.about-text-scrim {
+  background: radial-gradient(
+    ellipse 52% 68% at 32% 52%,
+    rgba(14, 13, 24, 0.72) 0%,
+    rgba(14, 13, 24, 0.32) 55%,
+    transparent 100%
+  );
+}
+
+/* Soft horizontal edge fade for the project showcase marquee */
+.marquee-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 6%,
+    black 94%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 6%,
+    black 94%,
+    transparent 100%
+  );
+}
+
+/* Desktop hover reveal vs touch tap-to-open for marquee project cards */
+.project-card-details {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .project-card:hover .project-card-details,
+  .project-card:focus-within .project-card-details {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .project-card:hover .project-card-preview,
+  .project-card:focus-within .project-card-preview {
+    opacity: 0.14;
+  }
+}
+
+.project-card[data-open="true"] .project-card-details {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.project-card[data-open="true"] .project-card-preview {
+  opacity: 0.14;
+}
+
+/* Very faint optical chrome halation following the cursive strokes of the 3D script word */
+.chrome-script-aura {
+  filter:
+    drop-shadow(0 0 8px rgba(241, 239, 247, 0.22))
+    drop-shadow(0 0 22px rgba(133, 124, 166, 0.22));
+}
+
+.chrome-script-halo {
+  background: radial-gradient(
+    ellipse 58% 52% at 50% 54%,
+    rgba(241, 239, 247, 0.1) 0%,
+    rgba(133, 124, 166, 0.08) 38%,
+    transparent 74%
+  );
+}
+
+/* Grained liquid-chrome text fallback matching the midnight-plum & dusty-lavender 3D chrome */
+.text-chrome-grain {
+  color: transparent;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.44'/%3E%3C/svg%3E"),
+    linear-gradient(
+      174deg,
+      #ffffff 0%,
+      #f1eff7 22%,
+      #857ca6 38%,
+      #262240 48%,
+      #161426 52%,
+      #b8b2cc 58%,
+      #ffffff 72%,
+      #b8b2cc 88%,
+      #857ca6 100%
+    );
+  background-size: 140px 140px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .surface-card,
+  .surface-metal,
+  .nav-item,
+  .btn-primary {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .text-chrome-grain {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
   }
 }
