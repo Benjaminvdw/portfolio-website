@@ -160,6 +160,7 @@ function supportsWebGL() {
 }
 
 export default function ChromeScriptWord({ text, reducedMotion = false }) {
+    const wrapRef = useRef(null)
     const sizerRef = useRef(null)
     const hostRef = useRef(null)
 
@@ -206,6 +207,10 @@ export default function ChromeScriptWord({ text, reducedMotion = false }) {
         scene.add(mesh)
 
         const renderFrame = () => {
+            const sizerWidth = sizer.getBoundingClientRect().width
+            if (sizerWidth > 0 && wrapRef.current) {
+                wrapRef.current.style.setProperty('--word-w', `${sizerWidth.toFixed(1)}px`)
+            }
             const width = Math.max(host.clientWidth, 1)
             const height = Math.max(host.clientHeight, 1)
             const aspect = width / height
@@ -244,13 +249,14 @@ export default function ChromeScriptWord({ text, reducedMotion = false }) {
 
     return (
         <span
+            ref={wrapRef}
             onPointerEnter={(e) => {
                 if (e.pointerType !== 'touch') setHovered(true)
             }}
             onPointerLeave={() => setHovered(false)}
             style={{
                 transform: `scaleX(${activeScale})`,
-                marginInline: `${((activeScale - 1) * 0.42).toFixed(3)}em`,
+                marginInline: `calc(${((activeScale - 1) / 2).toFixed(4)} * var(--word-w, 3em))`,
                 transformOrigin: 'center center',
                 transition: reducedMotion
                     ? 'none'
