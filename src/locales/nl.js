@@ -2,14 +2,33 @@ export default {
     nav: { work: 'Werk', contact: 'Contact', about: 'Over mij' },
     hero: {
         name: 'Benjamin van der Westen',
-        title: 'Ik bouw websites en Android-apps',
-        subtitle: 'Fullstack developer en student aan het MediaCollege Amsterdam, open voor een stage.',
-        photoAlt: 'Portret van Benjamin van der Westen',
+        role: 'Fullstack developer',
+        fullTitle: 'Laten we een website maken die opvalt.',
+        lines: [
+            [
+                { text: 'Laten', stretch: { 1: { scale: 2.3, delay: 0 } } },
+                { text: 'we' },
+                { text: 'een', stretch: { 1: { scale: 2.15, delay: 90 } } },
+            ],
+            [
+                { text: 'website', stretch: { 2: { scale: 2.4, delay: 160 } } },
+                { text: 'maken', stretch: { 3: { scale: 2.15, delay: 230 } } },
+            ],
+            [
+                { text: 'die' },
+                { text: 'opvalt', scriptChrome: true, accentPeriod: true },
+            ],
+        ],
         viewWork: 'Bekijk mijn werk',
-        contact: 'Neem contact op'
+        contact: 'Neem contact op',
+        scrollToWork: 'Scroll naar mijn werk',
+        sceneLabel: 'Twee 3D vloeibaar-chroom vierpuntige sterren'
     },
     portfolio: {
         title: 'Mijn werk',
+        pauseMarquee: 'Pauze',
+        playMarquee: 'Speel',
+        closeDetails: 'Sluit details',
         viewLive: 'Bekijk live',
         projects: {
             tapelogs: 'Native Android-app om albums te loggen, te beoordelen en te reviewen, solo gebouwd met Kotlin en Jetpack Compose. Het dagboek werkt offline (Room), accounts, reviews en vrienden draaien op Supabase. Scan de barcode van een plaat met ML Kit om hem op vinyl te vinden, met Discogs- en eBay-prijzen via een Cloudflare Worker.',
@@ -22,15 +41,15 @@ export default {
     about: {
         title: 'Over mij',
         body: [
-            'Ik ben Benjamin, student aan het MediaCollege Amsterdam. Ik bouw websites en webapps, meestal met een stack van React, Tailwind en Vite, en sinds kort ook een Android-app in Kotlin. Hoe iets aanvoelt vind ik net zo belangrijk als hoe het onder de motorkap werkt.',
-            'Buiten het scherm speel ik graag spelletjes, maak ik lange natuurwandelingen en verzamel ik muziekplaten.'
+            'Hey! Mijn naam is Benjamin. Ik ben student aan het Mediacollege Amsterdam. Nu bouw ik websites, webapps en mobiele applicaties, maar vroeger was ik video-editor en motion designer. Die ervaring gebruik ik om strakke en pakkende websites te ontwikkelen.',
+            'Buiten het scherm maak ik graag lange wandelingen, luister ik naar muziek of ga ik op zoek naar vinylplaten.'
         ],
         facts: [
-            ['Opleiding', 'MediaCollege Amsterdam'],
+            ['Opleiding', 'Mediacollege Amsterdam'],
             ['Werkt met', 'React, Tailwind, Vite, Kotlin'],
             ['Zoekt', 'Een stage (voor nu)'],
         ],
-        photoAlt: 'Ik tijdens een wandeling in het bos'
+        photoAlt: 'Portret van Benjamin van der Westen'
     },
     contact: {
         title: 'Contact',
@@ -40,7 +59,7 @@ export default {
         email: 'Email',
         emailPlaceholder: 'jouw@email.nl',
         message: 'Bericht',
-        messagePlaceholder: 'Wat wil je bespreken?',
+        messagePlaceholder: 'Waar wil je over praten',
         sending: 'Verzenden…',
         send: 'Verstuur bericht',
         successTitle: 'Bericht verzonden',

@@ -1,18 +1,17 @@
 import artroller from '../assets/artroller.jpg'
 import iambenji from '../assets/iambenji.jpg'
 import bramblebeat from '../assets/bramblebeat.jpg'
-import tapelogs from '../assets/tapelogs.png'
+import tapelogs from '../assets/tapelogs.jpg'
 import cdrip from '../assets/cdrip.png'
 import {
     siCloudflare, siCloudflareworkers, siGodotengine, siJetpackcompose, siKotlin, siMusicbrainz, siNextdotjs,
     siPython, siRust, siReact, siSupabase, siTailwindcss, siThreedotjs, siTypescript, siVite,
 } from 'simple-icons'
 
-// `track` numbers the projects like an LP tracklist. `tech` holds simple-icons logos. `url` is optional for projects without a live site. Descriptions live in src/locales/*.js under portfolio.projects[id].
+// `tech` holds simple-icons logos. `url` is optional for projects without a live site. Descriptions live in src/locales/*.js under portfolio.projects[id].
 export const projects = [
     {
         id: 'tapelogs',
-        track: 'A1',
         title: 'Tapelogs',
         tech: [siKotlin, siJetpackcompose, siSupabase, siCloudflareworkers],
         image: tapelogs,
@@ -20,7 +19,6 @@ export const projects = [
     },
     {
         id: 'artoller',
-        track: 'A2',
         title: 'Artoller',
         tech: [siNextdotjs, siTypescript, siTailwindcss],
         image: artroller,
@@ -29,7 +27,6 @@ export const projects = [
     },
     {
         id: 'iambenji',
-        track: 'B1',
         title: 'Iambenji.net',
         tech: [siReact, siVite, siThreedotjs, siCloudflare],
         image: iambenji,
@@ -38,7 +35,6 @@ export const projects = [
     },
     {
         id: 'bramblebeat',
-        track: 'B2',
         title: 'Bramblebeat',
         tech: [siGodotengine, siPython],
         image: bramblebeat,
@@ -46,7 +42,6 @@ export const projects = [
     },
     {
         id: 'cdrip',
-        track: 'C1',
         title: 'cdrip',
         tech: [siRust, siMusicbrainz],
         image: cdrip,
