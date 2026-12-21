@@ -159,15 +159,13 @@ function supportsWebGL() {
     }
 }
 
-export default function ChromeScriptWord({ text, reducedMotion = false }) {
-    const wrapRef = useRef(null)
+export default function ChromeScriptWord({ text }) {
     const sizerRef = useRef(null)
     const hostRef = useRef(null)
 
     const [webglReady] = useState(supportsWebGL)
-    const [hovered, setHovered] = useState(false)
 
-    // Render the real 3D mesh before first paint so the 2D fallback never flashes on load
+    // Render the static 3D chrome word once (zero rAF, zero synchronous PNG/toDataURL GPU flush stall)
     useLayoutEffect(() => {
         if (!webglReady) return
         const host = hostRef.current
@@ -179,7 +177,6 @@ export default function ChromeScriptWord({ text, reducedMotion = false }) {
             renderer = new THREE.WebGLRenderer({
                 antialias: true,
                 alpha: true,
-                powerPreference: 'high-performance',
             })
         } catch {
             return
@@ -201,35 +198,29 @@ export default function ChromeScriptWord({ text, reducedMotion = false }) {
         })
 
         const mesh = new THREE.Mesh(geometry, material)
-        // Completely upright, still pose; beveled chrome geometry catches the studio highlights directly
         mesh.rotation.set(0, 0, 0)
         mesh.position.y = meshHeight * 0.06
         scene.add(mesh)
 
         const renderFrame = () => {
-            const sizerWidth = sizer.getBoundingClientRect().width
-            if (sizerWidth > 0 && wrapRef.current) {
-                wrapRef.current.style.setProperty('--word-w', `${sizerWidth.toFixed(1)}px`)
-            }
             const width = Math.max(host.clientWidth, 1)
             const height = Math.max(host.clientHeight, 1)
             const aspect = width / height
             camera.aspect = aspect
 
-            // Fit 3D word to match the exact 100% sizer dimensions inside the 124%x152% padded WebGL host
             const vFovRad = (camera.fov * Math.PI) / 180
             const distForH = (meshHeight * 1.68) / (2 * Math.tan(vFovRad / 2))
             const distForW = (meshWidth * 1.32) / (2 * Math.tan(vFovRad / 2) * aspect)
             camera.position.z = Math.max(distForH, distForW) + meshDepth * 0.8
             camera.updateProjectionMatrix()
 
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
             renderer.setSize(width, height, false)
             renderer.render(scene, camera)
         }
 
         renderer.domElement.className = 'block h-full w-full'
-        host.appendChild(renderer.domElement)
+        host.replaceChildren(renderer.domElement)
         renderFrame()
 
         const ro = new ResizeObserver(renderFrame)
@@ -245,25 +236,8 @@ export default function ChromeScriptWord({ text, reducedMotion = false }) {
         }
     }, [text, webglReady])
 
-    const activeScale = reducedMotion ? 1 : hovered ? 1.24 : 1
-
     return (
-        <span
-            ref={wrapRef}
-            onPointerEnter={(e) => {
-                if (e.pointerType !== 'touch') setHovered(true)
-            }}
-            onPointerLeave={() => setHovered(false)}
-            style={{
-                transform: `scaleX(${activeScale})`,
-                marginInline: `calc(${((activeScale - 1) / 2).toFixed(4)} * var(--word-w, 3em))`,
-                transformOrigin: 'center center',
-                transition: reducedMotion
-                    ? 'none'
-                    : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), margin-inline 380ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-            className="relative inline-flex items-baseline px-[0.04em] align-[-0.04em] will-change-transform select-none"
-        >
+        <span className="relative inline-flex items-baseline px-[0.04em] align-[-0.04em] select-none">
             {/* Very faint atmospheric chrome halo behind the word */}
             <span
                 aria-hidden="true"

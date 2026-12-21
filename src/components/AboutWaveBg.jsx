@@ -120,14 +120,37 @@ function supportsWebGL() {
 export default function AboutWaveBg({ paused = false }) {
     const containerRef = useRef(null)
     const pausedRef = useRef(paused)
+    const wakeRef = useRef(null)
     const [webglReady] = useState(supportsWebGL)
+    const [nearViewport, setNearViewport] = useState(false)
 
     useEffect(() => {
         pausedRef.current = paused
+        if (!paused && wakeRef.current) {
+            wakeRef.current()
+        }
     }, [paused])
 
+    // Only allocate the WebGL context once the About section approaches the viewport
     useEffect(() => {
-        if (!webglReady) return
+        if (!webglReady || nearViewport) return
+        const container = containerRef.current
+        if (!container) return
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setNearViewport(true)
+                    io.disconnect()
+                }
+            },
+            { rootMargin: '250px' }
+        )
+        io.observe(container)
+        return () => io.disconnect()
+    }, [webglReady, nearViewport])
+
+    useEffect(() => {
+        if (!webglReady || !nearViewport) return
         const container = containerRef.current
         if (!container) return
 
@@ -136,7 +159,6 @@ export default function AboutWaveBg({ paused = false }) {
             renderer = new THREE.WebGLRenderer({
                 antialias: true,
                 alpha: true,
-                powerPreference: 'high-performance',
             })
         } catch {
             return
@@ -160,13 +182,13 @@ export default function AboutWaveBg({ paused = false }) {
         }
         updateCamera(initialSize.width, initialSize.height)
 
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
         renderer.setSize(initialSize.width, initialSize.height, false)
         renderer.domElement.className = 'block h-full w-full'
         container.appendChild(renderer.domElement)
 
-        // Shared high-resolution strip geometry for silky smooth folds
-        const geometry = new THREE.PlaneGeometry(22, 3.4, 150, 36)
+        // Smooth strip geometry (4.6x lighter vertex load while keeping silky folds)
+        const geometry = new THREE.PlaneGeometry(22, 3.4, 72, 16)
         const materials = []
 
         for (const cfg of RIBBON_CONFIGS) {
@@ -197,6 +219,7 @@ export default function AboutWaveBg({ paused = false }) {
         let inView = true
         let elapsed = 2.4
         let lastTime = performance.now()
+        let lastRender = 0
 
         renderer.render(scene, camera)
 
@@ -204,8 +227,14 @@ export default function AboutWaveBg({ paused = false }) {
             rafId = 0
             if (!inView || pausedRef.current) return
 
+            if (now - lastRender < 31) {
+                rafId = requestAnimationFrame(tick)
+                return
+            }
+
             const dt = Math.min((now - lastTime) / 1000, 0.05)
             lastTime = now
+            lastRender = now
             elapsed += dt
 
             for (let i = 0; i < materials.length; i++) {
@@ -222,6 +251,7 @@ export default function AboutWaveBg({ paused = false }) {
                 rafId = requestAnimationFrame(tick)
             }
         }
+        wakeRef.current = startLoop
 
         const stopLoop = () => {
             if (rafId) {
@@ -251,10 +281,20 @@ export default function AboutWaveBg({ paused = false }) {
         })
         ro.observe(container)
 
+        const onVisibility = () => {
+            if (document.hidden) {
+                stopLoop()
+            } else {
+                startLoop()
+            }
+        }
+        document.addEventListener('visibilitychange', onVisibility)
+
         startLoop()
 
         return () => {
             stopLoop()
+            document.removeEventListener('visibilitychange', onVisibility)
             io.disconnect()
             ro.disconnect()
             geometry.dispose()
@@ -264,7 +304,7 @@ export default function AboutWaveBg({ paused = false }) {
                 container.removeChild(renderer.domElement)
             }
         }
-    }, [webglReady])
+    }, [webglReady, nearViewport])
 
     if (!webglReady) return null
 
