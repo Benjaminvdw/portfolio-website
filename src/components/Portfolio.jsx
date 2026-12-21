@@ -1,533 +1,662 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, Pause, Play, X } from 'lucide-react'
-import { projects } from '../data/projects.js'
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { siGithub } from 'simple-icons'
+import { projects } from '../data/projects'
 import { useLanguage } from '../hooks/useLanguage'
 import { onHoverLightMove } from '../utils/hoverLight'
-import SigilLayer from './SigilLayer.jsx'
-import sigilOrganic1 from '../assets/sigils/sigil-organic-1.png'
+import ProjectLensCarousel from './ProjectLensCarousel.jsx'
+import SplitFlapText from './SplitFlapText.jsx'
 
-const BASE_MARQUEE_SPEED = 66 // px/s steady cruise speed after ease-out entrance
-const ENTRANCE_DECAY = 2.8 // smooth ease-out deceleration from off-screen right into marquee cruise
-const FLING_DECAY = 4.2 // natural exponential friction for touch swipe inertia
-const MAX_FLING_SPEED = 2400 // px/s cap so fast flicks stay crisp and controllable
-const SWIPE_RESUME_HOLD_MS = 850 // brief pause after swipe settles before auto-marquee glides again
-
-function wrapScroll(value, halfWidth) {
-    if (halfWidth <= 0) return 0
-    return ((value % halfWidth) + halfWidth) % halfWidth
+function formatDomain(url) {
+    try {
+        return new URL(url).hostname.replace(/^www\./, '')
+    } catch {
+        return url
+    }
 }
 
-function MarqueeProjectCard({
-    project,
-    description,
-    viewLive,
-    closeDetailsLabel,
-    isOpen,
-    onToggleTouch,
-    onCloseTouch,
-    duplicate = false,
+export default function Portfolio({
+    embedded = false,
+    active = true,
+    enterTrigger = 0,
+    wheelLockUntilRef = null,
+    onNavigateDown = null,
 }) {
-    const links = [
-        project.url && { href: project.url, label: viewLive },
-        project.github && { href: project.github, label: 'GitHub' },
-    ].filter(Boolean)
-
-    return (
-        <article
-            aria-hidden={duplicate || undefined}
-            data-open={isOpen ? 'true' : 'false'}
-            onClick={(e) => {
-                if (e.target.closest('a, button')) return
-                onToggleTouch(project.id)
-            }}
-            className="project-card surface-card relative flex min-h-[296px] w-[min(308px,80vw)] shrink-0 cursor-pointer flex-col overflow-hidden rounded-sm p-2 transition-[border-color] duration-200 ease-out hover:border-ink/20 focus-within:border-ink/20 sm:min-h-[352px] sm:w-[496px]"
-        >
-            {/* Resting visual state: crisp 16:9 preview + quiet footer */}
-            <div className="project-card-preview flex flex-1 flex-col overflow-hidden transition-opacity duration-200 ease-out">
-                <div className="aspect-video w-full flex-1 overflow-hidden rounded-sm bg-raised">
-                    <img
-                        src={project.image}
-                        alt={duplicate ? '' : project.title}
-                        loading="lazy"
-                        draggable={false}
-                        className="h-full w-full object-cover select-none"
-                    />
-                </div>
-                <div className="flex items-center justify-between gap-3 px-3 pt-3 pb-2">
-                    <h3 className="truncate text-base font-medium text-ink">{project.title}</h3>
-                    <span className="flex shrink-0 items-center gap-2 text-muted" aria-hidden="true">
-                        {project.tech.map((icon) => (
-                            <svg key={icon.slug} viewBox="0 0 24 24" width={16} height={16} fill="currentColor">
-                                <path d={icon.path} />
-                            </svg>
-                        ))}
-                    </span>
-                </div>
-            </div>
-
-            {/* Hover (desktop) / tap (phone) project details */}
-            <div className="project-card-details absolute inset-0 flex flex-col justify-between gap-4 rounded-sm bg-card/96 p-5 max-sm:overflow-y-auto sm:p-6">
-                <div>
-                    <div className="flex items-start justify-between gap-4">
-                        <p className="text-xl font-medium text-ink">{project.title}</p>
-                        {isOpen && (
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    onCloseTouch()
-                                }}
-                                onMouseMove={onHoverLightMove}
-                                aria-label={closeDetailsLabel}
-                                tabIndex={duplicate ? -1 : 0}
-                                className="surface-metal grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-sm text-secondary transition-[background-color,color,transform] duration-150 ease-out hover:text-ink active:scale-[0.98]"
-                            >
-                                <X size={16} strokeWidth={1.5} aria-hidden="true" />
-                            </button>
-                        )}
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-secondary">{description}</p>
-                </div>
-
-                <div className="space-y-4">
-                    <ul className="flex flex-wrap gap-2">
-                        {project.tech.map((icon) => (
-                            <li
-                                key={icon.slug}
-                                className="inline-flex items-center gap-2 rounded-sm bg-raised px-3 py-1 text-xs text-ink"
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    width={14}
-                                    height={14}
-                                    fill="currentColor"
-                                    className="shrink-0 text-secondary"
-                                    aria-hidden="true"
-                                >
-                                    <path d={icon.path} />
-                                </svg>
-                                <span>{icon.title}</span>
-                            </li>
-                        ))}
-                    </ul>
-
-                    <div className="flex gap-6 border-t border-ink/[0.08] pt-4">
-                        {links.map((link) => (
-                            <a
-                                key={link.href}
-                                href={link.href}
-                                target="_blank"
-                                rel="noreferrer"
-                                tabIndex={duplicate ? -1 : 0}
-                                className="group/link inline-flex items-center gap-2 text-sm font-medium text-ink transition-colors duration-150 ease-out hover:text-accent"
-                            >
-                                <span>{link.label}</span>
-                                <ArrowUpRight
-                                    size={16}
-                                    strokeWidth={1.5}
-                                    className="text-muted transition-colors duration-150 ease-out group-hover/link:text-accent"
-                                    aria-hidden="true"
-                                />
-                            </a>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </article>
-    )
-}
-
-export default function Portfolio() {
     const { t } = useLanguage()
     const reducedMotion = Boolean(useReducedMotion())
-    const [paused, setPaused] = useState(false)
-    const [openTouchId, setOpenTouchId] = useState(null)
 
-    const viewportRef = useRef(null)
-    const trackRef = useRef(null)
-    const firstGroupRef = useRef(null)
+    const [viewMode, setViewMode] = useState('lens') // 'lens' | 'grid'
+    const [focusedProject, setFocusedProject] = useState(projects[0])
+    const [selectedProject, setSelectedProject] = useState(null)
+    const [modalVisible, setModalVisible] = useState(false)
 
-    const hoveredRef = useRef(false)
-    const focusedRef = useRef(false)
-    const pausedRef = useRef(false)
-    const suppressClickRef = useRef(false)
-    const swipeHandlersRef = useRef(null)
+    const videoRef = useRef(null)
+    const gridScrollRef = useRef(null)
+    const gridCardsRef = useRef(null)
+    const closeTimerRef = useRef(null)
+    const rafRef = useRef(0)
 
+    // Smooth mouse parallax strictly on the project cards in Grid view (keeps toggle icons, text & nav stationary)
     useEffect(() => {
-        pausedRef.current = paused || Boolean(openTouchId)
-    }, [paused, openTouchId])
+        const host = gridScrollRef.current
+        if (!host || !active || viewMode !== 'grid' || reducedMotion) return
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
 
-    useEffect(() => {
-        if (!openTouchId) return
-        const onKeyDown = (e) => {
-            if (e.key === 'Escape') setOpenTouchId(null)
-        }
-        window.addEventListener('keydown', onKeyDown)
-        return () => window.removeEventListener('keydown', onKeyDown)
-    }, [openTouchId])
-
-    // Unified compositor loop: cards glide in from the right on scroll with smooth ease-out,
-    // blend into the continuous leftward marquee, and support 1:1 touch swiping with momentum on phones.
-    useEffect(() => {
-        if (reducedMotion) return
-        const viewport = viewportRef.current
-        const track = trackRef.current
-        const firstGroup = firstGroupRef.current
-        if (!viewport || !track || !firstGroup) return
-
-        let halfWidth = firstGroup.getBoundingClientRect().width || 1
-        let scrollX = 0
-        let entranceOffset = (viewport.clientWidth || window.innerWidth) + 48
-        let hasEntered = false
-        let inView = false
-        let currentCruiseSpeed = BASE_MARQUEE_SPEED
-        let flingVelocity = 0 // px/s (+ = moving track right, - = moving track left)
-        let holdUntil = 0
         let rafId = 0
         let lastTime = performance.now()
-        let clearSuppressTimer = 0
-
-        const drag = {
-            pointerId: null,
-            startX: 0,
-            startY: 0,
-            lastX: 0,
-            lastTime: 0,
-            velocity: 0,
-            mode: 'idle', // idle | pending | horizontal | vertical
-        }
-
-        // Stage cards completely outside the right edge of the screen at full opacity
-        track.style.transform = `translate3d(${entranceOffset}px, 0, 0)`
-
-        const renderTrack = () => {
-            const x = entranceOffset - scrollX
-            track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
-        }
+        let targetX = 0
+        let targetY = 0
+        let curX = 0
+        let curY = 0
 
         const tick = (now) => {
             rafId = 0
-            if (!inView) return
-
-            const dt = Math.min((now - lastTime) / 1000, 0.05)
+            const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05))
             lastTime = now
+            const follow = 1 - Math.exp(-5.8 * dt)
+            curX += (targetX - curX) * follow
+            curY += (targetY - curY) * follow
 
-            const isDragging = drag.mode === 'horizontal'
-
-            // 1. Exponential ease-out entrance from right -> 0, seamlessly feeding into steady marquee motion
-            if (hasEntered && !isDragging && entranceOffset > 0.25) {
-                entranceOffset *= Math.exp(-ENTRANCE_DECAY * dt)
-                if (entranceOffset <= 0.25) entranceOffset = 0
+            if (gridCardsRef.current) {
+                gridCardsRef.current.style.transform = `translate3d(${(curX * 14).toFixed(2)}px, ${(curY * 9).toFixed(2)}px, 0)`
             }
-
-            // 2. Touch flick inertia: coast smoothly in either direction with seamless infinite wrap
-            if (!isDragging && Math.abs(flingVelocity) > 4) {
-                let delta = flingVelocity * dt
-                if (entranceOffset > 0) {
-                    const nextEnt = Math.max(0, entranceOffset + delta)
-                    delta -= nextEnt - entranceOffset
-                    entranceOffset = nextEnt
-                }
-                scrollX = wrapScroll(scrollX - delta, halfWidth)
-                flingVelocity *= Math.exp(-FLING_DECAY * dt)
-                if (Math.abs(flingVelocity) <= 4) {
-                    flingVelocity = 0
-                    holdUntil = now + SWIPE_RESUME_HOLD_MS
-                }
-            }
-
-            // 3. Smoothly decelerate/accelerate marquee cruise speed on hover, focus, drag, fling, or Pause toggle
-            const isFlinging = Math.abs(flingVelocity) > 0
-            const inSwipeHold = now < holdUntil
-            const shouldHold =
-                pausedRef.current ||
-                hoveredRef.current ||
-                focusedRef.current ||
-                isDragging ||
-                isFlinging ||
-                inSwipeHold
-            const targetSpeed = shouldHold ? 0 : BASE_MARQUEE_SPEED
-            currentCruiseSpeed += (targetSpeed - currentCruiseSpeed) * (1 - Math.exp(-9.5 * dt))
-
-            if (hasEntered && !isDragging) {
-                scrollX = wrapScroll(scrollX + currentCruiseSpeed * dt, halfWidth)
-            }
-
-            renderTrack()
-
-            // Keep looping while actively entering, flinging, waiting out post-swipe hold, cruising, or easing to a stop
-            if (
-                entranceOffset > 0 ||
-                isDragging ||
-                isFlinging ||
-                inSwipeHold ||
-                currentCruiseSpeed > 0.1 ||
-                !shouldHold
-            ) {
-                rafId = requestAnimationFrame(tick)
+            if (Math.hypot(targetX - curX, targetY - curY) > 0.002) {
+                rafId = window.requestAnimationFrame(tick)
             }
         }
 
-        const startLoop = () => {
-            if (!rafId && inView && hasEntered) {
+        const schedule = () => {
+            if (!rafId) {
                 lastTime = performance.now()
-                rafId = requestAnimationFrame(tick)
+                rafId = window.requestAnimationFrame(tick)
             }
         }
 
-        const finishDrag = (e, cancelled = false) => {
-            if (drag.pointerId !== e.pointerId) return
-            const wasHorizontal = drag.mode === 'horizontal'
-            if (wasHorizontal && viewport.hasPointerCapture?.(e.pointerId)) {
-                try {
-                    viewport.releasePointerCapture(e.pointerId)
-                } catch {
-                    // ignore if capture was already released
-                }
-            }
-
-            const now = performance.now()
-            drag.pointerId = null
-            drag.mode = 'idle'
-
-            if (wasHorizontal) {
-                const stale = now - drag.lastTime > 90
-                const releaseVel = cancelled || stale ? 0 : drag.velocity
-                flingVelocity = Math.max(-MAX_FLING_SPEED, Math.min(MAX_FLING_SPEED, releaseVel))
-                if (Math.abs(flingVelocity) <= 4) {
-                    flingVelocity = 0
-                    holdUntil = now + SWIPE_RESUME_HOLD_MS
-                }
-                startLoop()
-                window.clearTimeout(clearSuppressTimer)
-                clearSuppressTimer = window.setTimeout(() => {
-                    suppressClickRef.current = false
-                }, 260)
-            }
+        const onPointerMove = (e) => {
+            if (e.pointerType === 'touch') return
+            const rect = host.getBoundingClientRect()
+            if (!rect.width || !rect.height) return
+            targetX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2))
+            targetY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2))
+            schedule()
         }
 
-        swipeHandlersRef.current = {
-            onPointerDown: (e) => {
-                if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
-                drag.pointerId = e.pointerId
-                drag.startX = e.clientX
-                drag.startY = e.clientY
-                drag.lastX = e.clientX
-                drag.lastTime = performance.now()
-                drag.velocity = 0
-                drag.mode = 'pending'
-                flingVelocity = 0
-            },
-            onPointerMove: (e) => {
-                if (drag.pointerId !== e.pointerId || drag.mode === 'vertical') return
-                const dxFromStart = e.clientX - drag.startX
-                const dyFromStart = e.clientY - drag.startY
-
-                if (drag.mode === 'pending') {
-                    if (Math.hypot(dxFromStart, dyFromStart) < 8) return
-                    if (Math.abs(dxFromStart) > Math.abs(dyFromStart) * 1.1) {
-                        drag.mode = 'horizontal'
-                        suppressClickRef.current = true
-                        hasEntered = true
-                        setOpenTouchId(null)
-                        try {
-                            viewport.setPointerCapture(e.pointerId)
-                        } catch {
-                            // ignore on unsupported touch environments
-                        }
-                        drag.lastX = e.clientX
-                        drag.lastTime = performance.now()
-                        startLoop()
-                    } else {
-                        drag.mode = 'vertical'
-                        return
-                    }
-                }
-
-                if (drag.mode !== 'horizontal') return
-
-                const now = performance.now()
-                const dtMs = Math.max(now - drag.lastTime, 1)
-                let deltaX = e.clientX - drag.lastX
-                const instantVel = (deltaX / dtMs) * 1000
-                drag.velocity = drag.velocity * 0.45 + instantVel * 0.55
-                drag.lastX = e.clientX
-                drag.lastTime = now
-
-                if (entranceOffset > 0) {
-                    const nextEnt = Math.max(0, entranceOffset + deltaX)
-                    deltaX -= nextEnt - entranceOffset
-                    entranceOffset = nextEnt
-                }
-                scrollX = wrapScroll(scrollX - deltaX, halfWidth)
-                renderTrack()
-            },
-            onPointerUp: (e) => finishDrag(e, false),
-            onPointerCancel: (e) => finishDrag(e, true),
+        const onPointerLeave = () => {
+            targetX = 0
+            targetY = 0
+            schedule()
         }
 
-        const io = new IntersectionObserver(
-            ([entry]) => {
-                inView = entry.isIntersecting
-                if (inView) {
-                    if (!hasEntered) {
-                        hasEntered = true
-                    }
-                    startLoop()
-                } else if (rafId) {
-                    cancelAnimationFrame(rafId)
-                    rafId = 0
-                }
-            },
-            { threshold: 0.14 }
-        )
-        io.observe(viewport)
-
-        const ro = new ResizeObserver(() => {
-            halfWidth = firstGroup.getBoundingClientRect().width || 1
-            scrollX = wrapScroll(scrollX, halfWidth)
-            renderTrack()
-        })
-        ro.observe(firstGroup)
-
-        const onWake = () => startLoop()
-        viewport.addEventListener('marquee:wake', onWake)
+        host.addEventListener('pointermove', onPointerMove, { passive: true })
+        host.addEventListener('pointerleave', onPointerLeave)
 
         return () => {
-            if (rafId) cancelAnimationFrame(rafId)
-            window.clearTimeout(clearSuppressTimer)
-            swipeHandlersRef.current = null
-            io.disconnect()
-            ro.disconnect()
-            viewport.removeEventListener('marquee:wake', onWake)
+            if (rafId) window.cancelAnimationFrame(rafId)
+            host.removeEventListener('pointermove', onPointerMove)
+            host.removeEventListener('pointerleave', onPointerLeave)
         }
-    }, [reducedMotion])
+    }, [active, viewMode, reducedMotion])
 
-    // Wake the animation loop when resuming from Pause or closing touch details
+    const clearTimers = useCallback(() => {
+        if (closeTimerRef.current) {
+            window.clearTimeout(closeTimerRef.current)
+            closeTimerRef.current = null
+        }
+        if (rafRef.current) {
+            window.cancelAnimationFrame(rafRef.current)
+            rafRef.current = 0
+        }
+    }, [])
+
+    const handleCloseProject = useCallback(() => {
+        clearTimers()
+        setModalVisible(false)
+        window.dispatchEvent(new Event('cursor-mode-reset'))
+        closeTimerRef.current = window.setTimeout(
+            () => {
+                setSelectedProject(null)
+                closeTimerRef.current = null
+            },
+            reducedMotion ? 0 : 340
+        )
+    }, [clearTimers, reducedMotion])
+
+    const handleOpenProject = useCallback(
+        (project) => {
+            if (!project) {
+                handleCloseProject()
+                return
+            }
+            clearTimers()
+            setFocusedProject(project)
+            setSelectedProject(project)
+
+            if (reducedMotion) {
+                setModalVisible(true)
+                return
+            }
+            setModalVisible(false)
+            rafRef.current = window.requestAnimationFrame(() => {
+                rafRef.current = window.requestAnimationFrame(() => {
+                    rafRef.current = 0
+                    setModalVisible(true)
+                })
+            })
+        },
+        [clearTimers, handleCloseProject, reducedMotion]
+    )
+
+    const handleStepProject = useCallback(
+        (delta) => {
+            if (!selectedProject) return
+            const idx = projects.findIndex((p) => p.id === selectedProject.id)
+            const next = projects[((idx < 0 ? 0 : idx) + delta + projects.length) % projects.length]
+            setSelectedProject(next)
+            setFocusedProject(next)
+        },
+        [selectedProject]
+    )
+
+    useEffect(() => clearTimers, [clearTimers])
+
+    // Lock background scroll & bind Escape when split project view is open
     useEffect(() => {
-        if (!paused && !openTouchId) {
-            viewportRef.current?.dispatchEvent(new Event('marquee:wake'))
+        if (!selectedProject) return
+        const prevOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') handleCloseProject()
+            else if (e.key === 'ArrowRight') handleStepProject(1)
+            else if (e.key === 'ArrowLeft') handleStepProject(-1)
         }
-    }, [paused, openTouchId])
+        window.addEventListener('keydown', onKeyDown)
+        return () => {
+            document.body.style.overflow = prevOverflow
+            window.removeEventListener('keydown', onKeyDown)
+        }
+    }, [selectedProject, handleCloseProject, handleStepProject])
 
-    const handleToggleTouch = (id) => {
-        if (suppressClickRef.current) return
-        if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) return
-        setOpenTouchId((prev) => (prev === id ? null : id))
-    }
+    // Keep showcase video strictly muted with zero volume whenever opened or switched
+    useEffect(() => {
+        const video = videoRef.current
+        if (!video || !selectedProject) return
+        video.muted = true
+        video.volume = 0
+        video.play().catch(() => {})
+    }, [selectedProject])
+
+    const activeBackdropProject = focusedProject || projects[0]
+    const primaryHref = selectedProject ? selectedProject.url || selectedProject.github || null : null
+    const activeVideoSrc = selectedProject?.video || null
 
     return (
-        <section id="werk" className="relative overflow-hidden py-24">
-            {/* Faint upper-left cyber-sigil framing My work without competing with project screenshots */}
-            <SigilLayer
-                src={sigilOrganic1}
-                className="absolute -top-12 -left-16 h-[460px] w-[200px] -rotate-12 opacity-[0.07] sm:-left-6 sm:h-[540px] sm:w-[230px]"
-            />
+        <section
+            id={embedded ? undefined : 'werk'}
+            aria-label={t.portfolio.title}
+            className={
+                embedded
+                    ? 'relative flex h-full w-full flex-col overflow-hidden bg-canvas pt-16'
+                    : 'relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-canvas pt-16'
+            }
+        >
+            {/* Reactive softly blurred atmospheric backdrop tinted by the currently centered/hovered project */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                {projects.map((p) => {
+                    const isCurrent = activeBackdropProject?.id === p.id
+                    return (
+                        <img
+                            key={p.id}
+                            src={p.image}
+                            alt=""
+                            className={`absolute inset-0 h-full w-full scale-110 object-cover blur-[56px] saturate-[0.85] transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                isCurrent ? 'opacity-[0.22]' : 'opacity-0'
+                            }`}
+                        />
+                    )
+                })}
+                <div className="absolute inset-0 bg-canvas/72" />
+                <div className="work-lens-vignette absolute inset-0" />
+                <div className="work-bottom-fade absolute inset-x-0 bottom-0 h-44" />
+            </div>
 
-            <div className="relative z-10 mx-auto flex max-w-5xl items-baseline justify-between gap-4 px-6">
-                <h2 className="font-script text-5xl leading-[1.08] font-normal tracking-normal text-ink sm:text-6xl">
-                    {t.portfolio.title}
-                </h2>
-
-                {!reducedMotion && (
+            {/* Centered Lens / Grid view toggle bar */}
+            <div className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-center px-6 pt-4 pb-3">
+                <div className="flex items-center gap-2">
                     <button
                         type="button"
-                        onClick={() => setPaused((p) => !p)}
-                        onMouseMove={onHoverLightMove}
-                        className="surface-metal inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-sm px-3 py-1 text-xs font-medium text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                        onClick={() => setViewMode('lens')}
+                        aria-pressed={viewMode === 'lens'}
+                        aria-label={t.portfolio.viewLens}
+                        title={t.portfolio.viewLens}
+                        className={`cursor-pointer rounded-sm p-1.5 transition-colors duration-200 ${
+                            viewMode === 'lens'
+                                ? 'text-ink'
+                                : 'text-secondary/45 hover:text-secondary'
+                        }`}
                     >
-                        {paused ? (
-                            <Play size={16} strokeWidth={1.5} className="text-secondary" aria-hidden="true" />
-                        ) : (
-                            <Pause size={16} strokeWidth={1.5} className="text-secondary" aria-hidden="true" />
-                        )}
-                        <span>{paused ? t.portfolio.playMarquee : t.portfolio.pauseMarquee}</span>
+                        <svg viewBox="0 0 22 14" fill="none" className="h-3.5 w-5" aria-hidden="true">
+                            <rect
+                                x="1"
+                                y="3"
+                                width="3.2"
+                                height="8"
+                                rx="0.6"
+                                stroke="currentColor"
+                                strokeWidth="1.25"
+                            />
+                            <rect
+                                x="6.6"
+                                y="1.2"
+                                width="8.8"
+                                height="11.6"
+                                rx="0.8"
+                                stroke="currentColor"
+                                strokeWidth="1.35"
+                            />
+                            <rect
+                                x="17.8"
+                                y="3"
+                                width="3.2"
+                                height="8"
+                                rx="0.6"
+                                stroke="currentColor"
+                                strokeWidth="1.25"
+                            />
+                        </svg>
                     </button>
-                )}
+                    <button
+                        type="button"
+                        onClick={() => setViewMode('grid')}
+                        aria-pressed={viewMode === 'grid'}
+                        aria-label={t.portfolio.viewGrid}
+                        title={t.portfolio.viewGrid}
+                        className={`cursor-pointer rounded-sm p-1.5 transition-colors duration-200 ${
+                            viewMode === 'grid'
+                                ? 'text-ink'
+                                : 'text-secondary/45 hover:text-secondary'
+                        }`}
+                    >
+                        <svg viewBox="0 0 16 14" fill="none" className="h-3.5 w-4" aria-hidden="true">
+                            <rect x="1" y="1" width="5.8" height="5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                            <rect x="9.2" y="1" width="5.8" height="5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                            <rect x="1" y="8" width="5.8" height="5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                            <rect x="9.2" y="8" width="5.8" height="5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <div className="relative z-10 mt-10">
-                {reducedMotion ? (
-                    <div className="mx-auto flex max-w-5xl snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 sm:gap-6">
+            {/* VIEW 1 & VIEW 2: Keep WebGL Lens mounted for instant zero-reinit toggling between Lens and Grid */}
+            <div className="relative z-10 min-h-0 flex-1">
+                {/* VIEW 1: Concave Panoramic WebGL Optical Lens Filmstrip */}
+                <div
+                    aria-hidden={!active || viewMode !== 'lens'}
+                    className={`absolute inset-0 flex flex-col transition-opacity duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        active && viewMode === 'lens'
+                            ? 'pointer-events-auto opacity-100'
+                            : 'pointer-events-none opacity-0'
+                    }`}
+                >
+                    <div className="relative min-h-0 flex-1 w-full">
+                        <ProjectLensCarousel
+                            projects={projects}
+                            active={active && viewMode === 'lens' && !selectedProject}
+                            enterTrigger={enterTrigger}
+                            wheelLockUntilRef={wheelLockUntilRef}
+                            reducedMotion={reducedMotion}
+                            onActiveProjectChange={setFocusedProject}
+                            onSelectProject={handleOpenProject}
+                        />
+                    </div>
+
+                    {/* Minimal editorial caption + clean bottom button to navigate further down to About */}
+                    <div className="relative z-20 mx-auto flex flex-col items-center gap-4 pb-6 text-center">
+                        {activeBackdropProject && (
+                            <div className="pointer-events-none">
+                                <p className="font-display text-lg font-medium tracking-tight text-ink">
+                                    <SplitFlapText
+                                        text={activeBackdropProject.title}
+                                        trigger={enterTrigger}
+                                        staggerMs={30}
+                                        cycles={2}
+                                        flipDurationMs={145}
+                                    />
+                                </p>
+                                <p className="mt-0.5 text-xs text-secondary/75">
+                                    {t.portfolio.subtitles[activeBackdropProject.id]}
+                                </p>
+                            </div>
+                        )}
+                        {onNavigateDown && (
+                            <button
+                                type="button"
+                                onClick={onNavigateDown}
+                                aria-label={t.nav.about}
+                                title={t.nav.about}
+                                className="group grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-accent text-deep transition-[scale,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                            >
+                                <svg
+                                    viewBox="0 0 36 36"
+                                    fill="none"
+                                    aria-hidden="true"
+                                    className="h-7 w-7 rotate-90 transition-[translate,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0.5"
+                                >
+                                    <path
+                                        d="M6.5 18H29.5M19.5 8.5C21.2 13.8 24.8 16.8 29.5 18C24.8 19.2 21.2 22.2 19.5 27.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.65"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* VIEW 2: 2-Column Editorial Grid Mode (matching pivenilya.com grid screenshot!) */}
+                <div
+                    ref={gridScrollRef}
+                    aria-hidden={!active || viewMode !== 'grid'}
+                    className={`absolute inset-0 overflow-y-auto overscroll-contain px-6 pt-3 pb-10 transition-opacity duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        active && viewMode === 'grid'
+                            ? 'pointer-events-auto opacity-100'
+                            : 'pointer-events-none opacity-0'
+                    }`}
+                >
+                    <div
+                        ref={gridCardsRef}
+                        className="mx-auto grid max-w-5xl grid-cols-1 gap-x-7 gap-y-10 will-change-transform md:grid-cols-2"
+                    >
                         {projects.map((project) => (
-                            <MarqueeProjectCard
+                            <article
                                 key={project.id}
-                                project={project}
-                                description={t.portfolio.projects[project.id]}
-                                viewLive={t.portfolio.viewLive}
-                                closeDetailsLabel={t.portfolio.closeDetails}
-                                isOpen={openTouchId === project.id}
-                                onToggleTouch={handleToggleTouch}
-                                onCloseTouch={() => setOpenTouchId(null)}
-                            />
+                                onMouseEnter={() => setFocusedProject(project)}
+                                className="group"
+                            >
+                                <button
+                                    type="button"
+                                    tabIndex={viewMode === 'grid' ? 0 : -1}
+                                    onClick={() => handleOpenProject(project)}
+                                    className="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                                >
+                                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-card">
+                                        <img
+                                            src={project.image}
+                                            alt={project.title}
+                                            className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                                        />
+                                    </div>
+
+                                    <div className="mt-3.5 flex items-end justify-between gap-4">
+                                        <div>
+                                            <h3 className="font-display text-base font-medium tracking-tight text-ink">
+                                                {project.title}
+                                            </h3>
+                                            <p className="mt-0.5 text-sm text-secondary/75">
+                                                {t.portfolio.subtitles[project.id]}
+                                            </p>
+                                        </div>
+                                        <ArrowDownRight
+                                            size={16}
+                                            strokeWidth={1.5}
+                                            className="shrink-0 text-secondary/65 transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:translate-y-0.5 group-hover:text-ink"
+                                        />
+                                    </div>
+
+                                    {/* Hairline rule with animated left-to-right progress sweep on hover */}
+                                    <div className="relative mt-3.5 h-px w-full overflow-hidden bg-ink/15">
+                                        <span
+                                            aria-hidden="true"
+                                            className="block h-full w-0 bg-ink/80 transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:w-full"
+                                        />
+                                    </div>
+                                </button>
+                            </article>
                         ))}
                     </div>
-                ) : (
-                    <div
-                        ref={viewportRef}
-                        onClickCapture={(e) => {
-                            if (suppressClickRef.current) {
-                                e.preventDefault()
-                                e.stopPropagation()
-                            }
-                        }}
-                        onPointerDown={(e) => swipeHandlersRef.current?.onPointerDown(e)}
-                        onPointerMove={(e) => swipeHandlersRef.current?.onPointerMove(e)}
-                        onPointerUp={(e) => swipeHandlersRef.current?.onPointerUp(e)}
-                        onPointerCancel={(e) => swipeHandlersRef.current?.onPointerCancel(e)}
-                        onPointerEnter={(e) => {
-                            if (e.pointerType !== 'touch') hoveredRef.current = true
-                        }}
-                        onPointerLeave={() => {
-                            hoveredRef.current = false
-                            viewportRef.current?.dispatchEvent(new Event('marquee:wake'))
-                        }}
-                        onFocusCapture={() => {
-                            focusedRef.current = true
-                        }}
-                        onBlurCapture={(e) => {
-                            if (!viewportRef.current?.contains(e.relatedTarget)) {
-                                focusedRef.current = false
-                                viewportRef.current?.dispatchEvent(new Event('marquee:wake'))
-                            }
-                        }}
-                        className="marquee-mask touch-pan-y overflow-hidden py-2"
-                    >
-                        <div ref={trackRef} className="flex w-max will-change-transform">
-                            <div ref={firstGroupRef} className="flex gap-4 pr-4 sm:gap-6 sm:pr-6">
-                                {projects.map((project) => (
-                                    <MarqueeProjectCard
-                                        key={project.id}
-                                        project={project}
-                                        description={t.portfolio.projects[project.id]}
-                                        viewLive={t.portfolio.viewLive}
-                                        closeDetailsLabel={t.portfolio.closeDetails}
-                                        isOpen={openTouchId === project.id}
-                                        onToggleTouch={handleToggleTouch}
-                                        onCloseTouch={() => setOpenTouchId(null)}
+
+                    {onNavigateDown && (
+                        <div className="mt-10 flex justify-center">
+                            <button
+                                type="button"
+                                tabIndex={viewMode === 'grid' ? 0 : -1}
+                                onClick={onNavigateDown}
+                                aria-label={t.nav.about}
+                                title={t.nav.about}
+                                className="group grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-accent text-deep transition-[scale,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                            >
+                                <svg
+                                    viewBox="0 0 36 36"
+                                    fill="none"
+                                    aria-hidden="true"
+                                    className="h-7 w-7 rotate-90 transition-[translate,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0.5"
+                                >
+                                    <path
+                                        d="M6.5 18H29.5M19.5 8.5C21.2 13.8 24.8 16.8 29.5 18C24.8 19.2 21.2 22.2 19.5 27.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.65"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
                                     />
-                                ))}
-                            </div>
-                            <div className="flex gap-4 pr-4 sm:gap-6 sm:pr-6" aria-hidden="true">
-                                {projects.map((project) => (
-                                    <MarqueeProjectCard
-                                        key={`${project.id}-dup`}
-                                        project={project}
-                                        description={t.portfolio.projects[project.id]}
-                                        viewLive={t.portfolio.viewLive}
-                                        closeDetailsLabel={t.portfolio.closeDetails}
-                                        isOpen={openTouchId === project.id}
-                                        onToggleTouch={handleToggleTouch}
-                                        onCloseTouch={() => setOpenTouchId(null)}
-                                        duplicate
-                                    />
-                                ))}
-                            </div>
+                                </svg>
+                            </button>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
+
+            {/* VIEW 3: Full-Screen Split Project Case-Study View (matching pivenilya.com split screenshot!) */}
+            {selectedProject &&
+                createPortal(
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={selectedProject.title}
+                        className={`fixed inset-0 z-50 flex flex-col bg-deep transition-opacity duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex-row ${
+                            modalVisible ? 'opacity-100' : 'opacity-0'
+                        }`}
+                    >
+                        {/* Left Scrollable Full-Bleed Media Showcase (~65%) */}
+                        <div className="relative h-[46svh] w-full overflow-y-auto overscroll-contain bg-deep lg:h-full lg:w-[65%]">
+                            {/* Subtle optical edge vignette matching the panoramic lens */}
+                            <div
+                                aria-hidden="true"
+                                className="work-lens-vignette pointer-events-none fixed inset-y-0 left-0 z-10 hidden w-[65%] lg:block"
+                            />
+
+                            {/* Primary showcase media: muted looping video when available, otherwise crisp full-bleed project visual */}
+                            {activeVideoSrc ? (
+                                <>
+                                    <div
+                                        data-cursor-mode={primaryHref ? 'video-arrow' : undefined}
+                                        onClick={() => {
+                                            if (primaryHref) {
+                                                window.open(primaryHref, '_blank', 'noopener,noreferrer')
+                                            }
+                                        }}
+                                        className="relative aspect-video w-full overflow-hidden bg-deep"
+                                    >
+                                        <video
+                                            key={activeVideoSrc}
+                                            ref={videoRef}
+                                            src={activeVideoSrc}
+                                            autoPlay
+                                            muted
+                                            loop
+                                            playsInline
+                                            className="block h-full w-full object-cover"
+                                        />
+                                    </div>
+
+                                    {/* Secondary full-bleed project visual frame below inside the scrollable showcase */}
+                                    <div
+                                        className="flex w-full items-center justify-center p-6 sm:p-12 lg:p-16"
+                                        style={{
+                                            background: `linear-gradient(180deg, ${selectedProject.accent}24 0%, #08080d 100%)`,
+                                        }}
+                                    >
+                                        <img
+                                            src={selectedProject.image}
+                                            alt={selectedProject.title}
+                                            className="w-full max-w-4xl rounded-sm object-cover shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <div
+                                    data-cursor-mode={primaryHref ? 'video-arrow' : undefined}
+                                    onClick={() => {
+                                        if (primaryHref) {
+                                            window.open(primaryHref, '_blank', 'noopener,noreferrer')
+                                        }
+                                    }}
+                                    className="flex min-h-full w-full items-center justify-center p-6 sm:p-12 lg:p-16"
+                                    style={{
+                                        background: `linear-gradient(180deg, ${selectedProject.accent}26 0%, #08080d 100%)`,
+                                    }}
+                                >
+                                    <img
+                                        src={selectedProject.image}
+                                        alt={selectedProject.title}
+                                        className="w-full max-w-5xl rounded-sm object-cover shadow-[0_28px_80px_rgba(0,0,0,0.72)]"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Right Sticky Editorial Details Panel (~35%) */}
+                        <aside className="relative flex min-h-0 flex-1 flex-col justify-between overflow-y-auto border-t border-ink/10 bg-[#12111e] p-6 sm:p-10 lg:h-full lg:w-[35%] lg:border-t-0 lg:border-l">
+                            <div>
+                                {/* Top Back Bar */}
+                                <div className="flex items-center justify-between">
+                                    <button
+                                        type="button"
+                                        onClick={handleCloseProject}
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-sm py-1 text-sm text-secondary transition-colors hover:text-ink"
+                                    >
+                                        <ArrowLeft size={15} strokeWidth={1.5} />
+                                        {t.portfolio.allProjects}
+                                    </button>
+                                </div>
+
+                                {/* Editorial Title + Lead + Body */}
+                                <h3 className="font-display mt-8 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+                                    {selectedProject.title}
+                                </h3>
+                                <p className="mt-4 text-xl leading-snug font-medium text-ink/90 sm:text-2xl">
+                                    {t.portfolio.leads[selectedProject.id]}
+                                </p>
+                                <p className="mt-5 text-sm leading-7 text-secondary">
+                                    {t.portfolio.projects[selectedProject.id]}
+                                </p>
+
+                                {/* Structured 2-Column Metadata Grid (pivenilya.com editorial info table) */}
+                                <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-ink/10 pt-6 text-xs sm:text-sm">
+                                    <div>
+                                        <dt className="text-muted">{t.portfolio.meta.type}</dt>
+                                        <dd className="mt-1 font-medium text-ink">
+                                            {t.portfolio.types[selectedProject.id]}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted">{t.portfolio.meta.role}</dt>
+                                        <dd className="mt-1 font-medium text-ink">
+                                            {t.portfolio.roles[selectedProject.id]}
+                                        </dd>
+                                    </div>
+
+                                    {selectedProject.url && (
+                                        <div>
+                                            <dt className="text-muted">{t.portfolio.meta.site}</dt>
+                                            <dd className="mt-1">
+                                                <a
+                                                    href={selectedProject.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 font-medium text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                                >
+                                                    {formatDomain(selectedProject.url)}
+                                                    <ArrowUpRight size={13} strokeWidth={1.75} />
+                                                </a>
+                                            </dd>
+                                        </div>
+                                    )}
+
+                                    {selectedProject.github && (
+                                        <div>
+                                            <dt className="text-muted">{t.portfolio.meta.source}</dt>
+                                            <dd className="mt-1">
+                                                <a
+                                                    href={selectedProject.github}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1.5 font-medium text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        className="h-3.5 w-3.5 fill-current"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path d={siGithub.path} />
+                                                    </svg>
+                                                    {t.portfolio.sourceCode}
+                                                    <ArrowUpRight size={13} strokeWidth={1.75} />
+                                                </a>
+                                            </dd>
+                                        </div>
+                                    )}
+
+                                    <div className="col-span-2">
+                                        <dt className="text-muted">{t.portfolio.meta.stack}</dt>
+                                        <dd className="mt-2 flex flex-wrap items-center gap-3 text-secondary">
+                                            {selectedProject.tech.map((icon) => (
+                                                <span
+                                                    key={icon.slug}
+                                                    className="inline-flex items-center gap-1.5 text-xs text-ink/85"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        className="h-3.5 w-3.5 fill-current text-secondary"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path d={icon.path} />
+                                                    </svg>
+                                                    {icon.title}
+                                                </span>
+                                            ))}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            {/* Bottom Project Switcher */}
+                            <div className="mt-10 flex items-center justify-between border-t border-ink/10 pt-5">
+                                <button
+                                    type="button"
+                                    onMouseMove={onHoverLightMove}
+                                    onClick={() => handleStepProject(-1)}
+                                    className="surface-metal inline-flex cursor-pointer items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:text-ink"
+                                >
+                                    <ArrowLeft size={14} strokeWidth={1.5} />
+                                    {t.portfolio.prevProject}
+                                </button>
+                                <button
+                                    type="button"
+                                    onMouseMove={onHoverLightMove}
+                                    onClick={() => handleStepProject(1)}
+                                    className="surface-metal inline-flex cursor-pointer items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:text-ink"
+                                >
+                                    {t.portfolio.nextProject}
+                                    <ArrowRight size={14} strokeWidth={1.5} />
+                                </button>
+                            </div>
+                        </aside>
+                    </div>,
+                    document.body
+                )}
         </section>
     )
 }

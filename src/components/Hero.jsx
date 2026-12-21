@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown } from 'lucide-react'
 import Hero3DChromeStar from './Hero3DChromeStar.jsx'
+import HeroSceneReveal from './HeroSceneReveal.jsx'
 import StretchHeadline from './StretchHeadline.jsx'
 import SigilLayer from './SigilLayer.jsx'
 import ScrapedMetalBg from './ScrapedMetalBg.jsx'
@@ -11,9 +12,83 @@ import { onHoverLightMove } from '../utils/hoverLight'
 
 const ease = [0.22, 1, 0.36, 1]
 
-export default function Hero() {
+export default function Hero({ active = true, onViewWork }) {
     const { t, lang } = useLanguage()
     const prefersReducedMotion = Boolean(useReducedMotion())
+    const heroRef = useRef(null)
+    const bgLayerRef = useRef(null)
+    const textLayerRef = useRef(null)
+    const buttonsLayerRef = useRef(null)
+    const pointerRef = useRef({ nx: 0, ny: 0 })
+
+    // Layered mouse parallax differentiating background, 3D stars, headline text, and buttons
+    useEffect(() => {
+        const host = heroRef.current
+        if (!host || prefersReducedMotion || !active) return
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+
+        let rafId = 0
+        let lastTime = performance.now()
+        let curX = 0
+        let curY = 0
+
+        const tick = (now) => {
+            rafId = 0
+            const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05))
+            lastTime = now
+
+            const targetX = pointerRef.current.nx
+            const targetY = pointerRef.current.ny
+            const follow = 1 - Math.exp(-6.5 * dt)
+            curX += (targetX - curX) * follow
+            curY += (targetY - curY) * follow
+
+            if (bgLayerRef.current) {
+                bgLayerRef.current.style.transform = `translate3d(${(-curX * 6).toFixed(2)}px, ${(-curY * 4).toFixed(2)}px, 0)`
+            }
+            if (textLayerRef.current) {
+                textLayerRef.current.style.transform = `translate3d(${(curX * 11).toFixed(2)}px, ${(curY * 7).toFixed(2)}px, 0)`
+            }
+            if (buttonsLayerRef.current) {
+                buttonsLayerRef.current.style.transform = `translate3d(${(curX * 20).toFixed(2)}px, ${(curY * 13).toFixed(2)}px, 0)`
+            }
+
+            if (Math.hypot(targetX - curX, targetY - curY) > 0.002) {
+                rafId = window.requestAnimationFrame(tick)
+            }
+        }
+
+        const schedule = () => {
+            if (!rafId) {
+                lastTime = performance.now()
+                rafId = window.requestAnimationFrame(tick)
+            }
+        }
+
+        const onPointerMove = (e) => {
+            if (e.pointerType === 'touch') return
+            const rect = host.getBoundingClientRect()
+            if (!rect.width || !rect.height) return
+            pointerRef.current.nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2))
+            pointerRef.current.ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2))
+            schedule()
+        }
+
+        const onPointerLeave = () => {
+            pointerRef.current.nx = 0
+            pointerRef.current.ny = 0
+            schedule()
+        }
+
+        host.addEventListener('pointermove', onPointerMove, { passive: true })
+        host.addEventListener('pointerleave', onPointerLeave)
+
+        return () => {
+            if (rafId) window.cancelAnimationFrame(rafId)
+            host.removeEventListener('pointermove', onPointerMove)
+            host.removeEventListener('pointerleave', onPointerLeave)
+        }
+    }, [active, prefersReducedMotion])
 
     const rise = (i) =>
         prefersReducedMotion
@@ -25,72 +100,80 @@ export default function Hero() {
               }
 
     return (
-        <section className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden px-6 pt-24 pb-8">
-            {/* Sleek scraped metallic sheen feathered into the wide open outer zones, keeping the center clear */}
-            <ScrapedMetalBg
-                maskClassName="metal-mask-hero-outer"
-                className="absolute inset-0 opacity-[0.42]"
+        <section
+            ref={heroRef}
+            data-reveal-mode="idle"
+            className="hero-reveal-host relative flex h-full min-h-[100svh] w-full flex-col justify-center overflow-hidden px-6 pt-20 pb-10"
+        >
+            {/* Dot-anchored circular peek & click-to-expand scenes over the Hero */}
+            <HeroSceneReveal
+                hostRef={heroRef}
+                active={active}
+                reducedMotion={prefersReducedMotion}
+                label={t.hero.revealScene}
+                grassLabel={t.hero.revealGrassScene}
+                headlineLines={t.hero.lines}
             />
 
-            {/* Whisper-faint upright sigils placed strictly in the empty outer corners (opposite the 2 stars) */}
-            <SigilLayer
-                src={sigilOrganic1}
-                className="absolute top-16 -left-20 hidden h-[460px] w-[200px] opacity-[0.05] lg:block"
-            />
-            <SigilLayer
-                src={sigilDotsWide}
-                className="absolute -right-28 bottom-10 hidden h-[260px] w-[560px] opacity-[0.055] lg:block"
-            />
-
-            {/* Anchored to the full hero viewport so stretching headline letters never shifts the stars */}
-            <Hero3DChromeStar paused={prefersReducedMotion} label={t.hero.sceneLabel} />
-
-            <div className="relative z-10 mx-auto my-auto flex w-full max-w-5xl flex-col items-center py-12 text-center">
-                <StretchHeadline
-                    key={lang}
-                    lines={t.hero.lines}
-                    fullText={t.hero.fullTitle}
-                    reducedMotion={prefersReducedMotion}
+            {/* Deep background parallax plane: scraped metal sheen + subtle outer sigils */}
+            <div ref={bgLayerRef} aria-hidden="true" className="pointer-events-none absolute inset-0 will-change-transform">
+                <ScrapedMetalBg
+                    maskClassName="metal-mask-hero-outer"
+                    className="absolute inset-0 opacity-[0.42]"
                 />
-
-                <motion.div {...rise(1)} className="relative z-10 mt-10 flex flex-wrap items-center justify-center gap-3">
-                    <a
-                        href="#werk"
-                        onMouseMove={onHoverLightMove}
-                        className="btn-primary inline-flex min-h-12 items-center justify-center rounded-sm px-6 py-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
-                    >
-                        {t.hero.viewWork}
-                    </a>
-                    <a
-                        href="#contact"
-                        onMouseMove={onHoverLightMove}
-                        className="surface-metal inline-flex min-h-12 items-center justify-center rounded-sm px-6 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
-                    >
-                        {t.hero.contact}
-                    </a>
-                </motion.div>
+                <SigilLayer
+                    src={sigilOrganic1}
+                    className="absolute top-16 -left-20 hidden h-[460px] w-[200px] opacity-[0.05] lg:block"
+                />
+                <SigilLayer
+                    src={sigilDotsWide}
+                    className="absolute -right-28 bottom-10 hidden h-[260px] w-[560px] opacity-[0.055] lg:block"
+                />
             </div>
 
-            {/* Bottom-center magnetic lock point (blue ball cursor locks onto this point and reveals downward arrow) */}
-            <div className="relative z-10 flex justify-center">
-                <a
-                    href="#werk"
-                    data-cursor-lock="down"
-                    data-cursor-locked="false"
-                    aria-label={t.hero.scrollToWork}
-                    className="hero-lock-point group relative grid h-20 w-20 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                    <span
-                        aria-hidden="true"
-                        className="hero-lock-dot hidden h-2 w-2 rounded-full bg-ink/80 transition-[opacity,transform] duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:block"
+            {/* 3D Chrome Stars with distinct foreground/midground depth parallax */}
+            <Hero3DChromeStar
+                paused={prefersReducedMotion || !active}
+                pointerRef={pointerRef}
+                label={t.hero.sceneLabel}
+            />
+
+            <div className="relative z-10 mx-auto my-auto flex w-full max-w-5xl flex-col items-center py-12 text-center">
+                {/* Headline parallax layer */}
+                <div ref={textLayerRef} className="w-full will-change-transform">
+                    <StretchHeadline
+                        key={lang}
+                        lines={t.hero.lines}
+                        fullText={t.hero.fullTitle}
+                        reducedMotion={prefersReducedMotion}
                     />
-                    <span
-                        aria-hidden="true"
-                        className="hero-lock-fallback grid h-11 w-11 place-items-center rounded-full bg-accent text-canvas transition-[opacity,transform] duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:absolute [@media(hover:hover)_and_(pointer:fine)]:scale-75 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:scale-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-visible:opacity-100"
-                    >
-                        <ArrowDown size={16} strokeWidth={1.5} />
-                    </span>
-                </a>
+                </div>
+
+                {/* Action buttons parallax layer (distinct deeper foreground offset from headline text) */}
+                <div ref={buttonsLayerRef} className="relative z-10 mt-10 will-change-transform">
+                    <motion.div {...rise(1)} className="flex flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#werk"
+                            onClick={(e) => {
+                                if (onViewWork) {
+                                    e.preventDefault()
+                                    onViewWork()
+                                }
+                            }}
+                            onMouseMove={onHoverLightMove}
+                            className="btn-primary inline-flex min-h-12 items-center justify-center rounded-sm px-6 py-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                        >
+                            {t.hero.viewWork}
+                        </a>
+                        <a
+                            href="#contact"
+                            onMouseMove={onHoverLightMove}
+                            className="surface-metal inline-flex min-h-12 items-center justify-center rounded-sm px-6 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                        >
+                            {t.hero.contact}
+                        </a>
+                    </motion.div>
+                </div>
             </div>
         </section>
     )

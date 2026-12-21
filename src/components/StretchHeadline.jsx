@@ -117,7 +117,7 @@ function StretchGlyph({
                     ? 'none'
                     : `transform ${duration} cubic-bezier(0.22, 1, 0.36, 1), margin-inline ${duration} cubic-bezier(0.22, 1, 0.36, 1)`,
             }}
-            className={`inline-block will-change-transform select-none ${
+            className={`inline-block select-none ${
                 isAccentPeriod ? 'text-accent' : chrome ? 'text-chrome-grain' : ''
             }`}
         >

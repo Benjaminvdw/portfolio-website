@@ -40,6 +40,15 @@ export default function BlueBallCursor() {
         let rafId = 0
         let lastTime = performance.now()
         let lockedEl = null
+        let anchorEl = document.querySelector('[data-cursor-lock="down"]')
+        let anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null
+
+        const refreshAnchorRect = () => {
+            if (!anchorEl || !anchorEl.isConnected) {
+                anchorEl = document.querySelector('[data-cursor-lock="down"]')
+            }
+            anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null
+        }
 
         const syncMode = (next) => {
             if (modeRef.current !== next) {
@@ -65,7 +74,7 @@ export default function BlueBallCursor() {
             let targetY = mouseY
             let nextMode = modeRef.current
 
-            if (!visible) {
+            if (!visible || document.documentElement.dataset.cursorReveal === 'true') {
                 if (lockedEl) {
                     setLockState(lockedEl, false)
                     lockedEl = null
@@ -74,24 +83,23 @@ export default function BlueBallCursor() {
                 return
             }
 
-            // Check magnetic proximity to the hero bottom-middle point
-            const anchor = document.querySelector('[data-cursor-lock="down"]')
+            // Check magnetic proximity to the hero bottom-middle point using cached rect (no per-frame layout thrashing)
             let isNearAnchor = false
-            if (anchor) {
-                const rect = anchor.getBoundingClientRect()
+            if (anchorEl && anchorRect) {
+                const rect = anchorRect
                 const cx = rect.left + rect.width / 2
                 const cy = rect.top + rect.height / 2
                 const dist = Math.hypot(mouseX - cx, mouseY - cy)
-                const threshold = lockedEl === anchor ? LOCK_EXIT_RADIUS : LOCK_ENTER_RADIUS
+                const threshold = lockedEl === anchorEl ? LOCK_EXIT_RADIUS : LOCK_ENTER_RADIUS
 
                 if (dist <= threshold && rect.bottom > 0 && rect.top < window.innerHeight) {
                     isNearAnchor = true
                     targetX = cx
                     targetY = cy
-                    if (lockedEl !== anchor) {
+                    if (lockedEl !== anchorEl) {
                         setLockState(lockedEl, false)
-                        lockedEl = anchor
-                        setLockState(anchor, true)
+                        lockedEl = anchorEl
+                        setLockState(anchorEl, true)
                     }
                     nextMode = 'locked'
                 }
@@ -130,6 +138,34 @@ export default function BlueBallCursor() {
             }
         }
 
+        const resolveModeForTarget = (target) => {
+            if (document.documentElement.dataset.cursorReveal === 'true') {
+                if (lockedEl) {
+                    setLockState(lockedEl, false)
+                    lockedEl = null
+                }
+                syncMode('hidden')
+                return
+            }
+            if (!(target instanceof Element)) return
+            if (target.closest('input, textarea, select, [contenteditable="true"]')) {
+                if (lockedEl) {
+                    setLockState(lockedEl, false)
+                    lockedEl = null
+                }
+                syncMode('hidden')
+            } else if (modeRef.current !== 'locked') {
+                const isInteractive = Boolean(target.closest('a, button, [role="button"]'))
+                if (isInteractive) {
+                    syncMode('interactive')
+                } else if (target.closest('[data-cursor-mode="video-arrow"]')) {
+                    syncMode('video-arrow')
+                } else {
+                    syncMode('idle')
+                }
+            }
+        }
+
         const onPointerMove = (event) => {
             if (event.pointerType === 'touch') return
             const firstAppear = !visible
@@ -142,20 +178,7 @@ export default function BlueBallCursor() {
                 curY = mouseY
             }
 
-            const target = event.target
-            if (target instanceof Element) {
-                if (target.closest('input, textarea, select, [contenteditable="true"]')) {
-                    if (lockedEl) {
-                        setLockState(lockedEl, false)
-                        lockedEl = null
-                    }
-                    syncMode('hidden')
-                } else if (modeRef.current !== 'locked') {
-                    const isInteractive = Boolean(target.closest('a, button, [role="button"]'))
-                    syncMode(isInteractive ? 'interactive' : 'idle')
-                }
-            }
-
+            resolveModeForTarget(event.target)
             scheduleTick()
         }
 
@@ -169,28 +192,71 @@ export default function BlueBallCursor() {
         }
 
         const onScroll = () => {
+            refreshAnchorRect()
             if (visible) scheduleTick()
         }
 
+        const onResize = () => {
+            refreshAnchorRect()
+        }
+
+        const onRevealChange = () => {
+            if (document.documentElement.dataset.cursorReveal === 'true') {
+                if (lockedEl) {
+                    setLockState(lockedEl, false)
+                    lockedEl = null
+                }
+                syncMode('hidden')
+            } else if (visible) {
+                syncMode('idle')
+                scheduleTick()
+            }
+        }
+
+        const onCursorModeReset = () => {
+            if (modeRef.current === 'video-arrow') {
+                syncMode(visible ? 'idle' : 'hidden')
+                scheduleTick()
+            }
+        }
+
+        const onCursorModeSync = () => {
+            if (!visible) return
+            const elUnderPointer = document.elementFromPoint(mouseX, mouseY)
+            if (elUnderPointer) {
+                resolveModeForTarget(elUnderPointer)
+                scheduleTick()
+            }
+        }
+
         window.addEventListener('pointermove', onPointerMove, { passive: true })
+        window.addEventListener('cursor-reveal-change', onRevealChange)
+        window.addEventListener('cursor-mode-reset', onCursorModeReset)
+        window.addEventListener('cursor-mode-sync', onCursorModeSync)
         document.addEventListener('pointerleave', onPointerLeave)
         window.addEventListener('blur', onPointerLeave)
         window.addEventListener('scroll', onScroll, { passive: true })
+        window.addEventListener('resize', onResize, { passive: true })
 
         return () => {
             cancelAnimationFrame(rafId)
             if (lockedEl) setLockState(lockedEl, false)
             document.documentElement.classList.remove('has-custom-cursor')
             window.removeEventListener('pointermove', onPointerMove)
+            window.removeEventListener('cursor-reveal-change', onRevealChange)
+            window.removeEventListener('cursor-mode-reset', onCursorModeReset)
+            window.removeEventListener('cursor-mode-sync', onCursorModeSync)
             document.removeEventListener('pointerleave', onPointerLeave)
             window.removeEventListener('blur', onPointerLeave)
             window.removeEventListener('scroll', onScroll)
+            window.removeEventListener('resize', onResize)
         }
     }, [enabled])
 
     if (!enabled) return null
 
     const isLocked = mode === 'locked'
+    const isVideoArrow = mode === 'video-arrow'
     const isInteractive = mode === 'interactive'
     const isHidden = mode === 'hidden'
 
@@ -198,26 +264,44 @@ export default function BlueBallCursor() {
         <div
             ref={cursorRef}
             aria-hidden="true"
-            className={`pointer-events-none fixed top-0 left-0 z-[100] -mt-6 -ml-6 grid h-12 w-12 place-items-center transition-opacity duration-150 ease-out ${
+            className={`pointer-events-none fixed top-0 left-0 z-[100] -mt-8 -ml-8 grid h-16 w-16 place-items-center transition-opacity duration-200 ease-out ${
                 isHidden ? 'opacity-0' : 'opacity-100'
             }`}
         >
             <span
-                className={`grid h-11 w-11 place-items-center rounded-full bg-accent text-deep transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isLocked
+                className={`blue-ball-cursor-dot relative grid h-16 w-16 place-items-center rounded-full bg-accent text-deep transition-[scale,transform,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isVideoArrow
                         ? 'scale-100'
-                        : isInteractive
-                          ? 'scale-[0.42]'
-                          : 'scale-[0.32]'
+                        : isLocked
+                          ? 'scale-[0.6875]'
+                          : isInteractive
+                            ? 'scale-[0.29]'
+                            : 'scale-[0.22]'
                 }`}
             >
                 <ArrowDown
-                    size={16}
+                    size={23}
                     strokeWidth={1.5}
-                    className={`transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isLocked ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
+                    className={`transition-[opacity,scale,translate,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isLocked ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-1.5 scale-75 opacity-0'
                     }`}
                 />
+                {/* Swept concave right arrow matching user reference when hovering over the expanded project video */}
+                <svg
+                    viewBox="0 0 36 36"
+                    fill="none"
+                    className={`absolute h-9 w-9 transition-[opacity,scale,translate,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isVideoArrow ? 'translate-x-0 scale-100 opacity-100' : '-translate-x-2 scale-75 opacity-0'
+                    }`}
+                >
+                    <path
+                        d="M6.5 18H29.5M19.5 8.5C21.2 13.8 24.8 16.8 29.5 18C24.8 19.2 21.2 22.2 19.5 27.5"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                </svg>
             </span>
         </div>
     )

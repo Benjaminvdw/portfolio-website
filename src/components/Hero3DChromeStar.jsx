@@ -9,8 +9,8 @@ function createBeveledStarGeometry({
     pinch = 0.105,
     skew = 0.24,
     thickness = 0.24,
-    curveSamples = 44,
-    radialRings = 22,
+    curveSamples = 28,
+    radialRings = 14,
 } = {}) {
     const tips = [
         [skew * ry * 0.45, ry], // top
@@ -231,11 +231,10 @@ void main() {
     float ndotv = max(dot(n, v), 0.0);
 
     vec3 refl = reflect(-v, n);
-    // Subtle metallic dispersion across the chrome bevel
-    vec3 envR = sampleChromeStudio(normalize(refl + n * 0.018));
-    vec3 envG = sampleChromeStudio(refl);
-    vec3 envB = sampleChromeStudio(normalize(refl - n * 0.018));
-    vec3 chrome = vec3(envR.r, envG.g, envB.b);
+    // Single studio reflection sample + analytic bevel dispersion (3x faster fragment shader)
+    vec3 env = sampleChromeStudio(refl);
+    float disp = (1.0 - ndotv) * 0.12;
+    vec3 chrome = vec3(env.r * (1.0 + disp), env.g, env.b * (1.0 + disp * 1.15));
 
     // Classic Y2K beveled-chrome edge gleam: bright silver-lavender rim along the curved bevel
     float bevelRim = pow(1.0 - ndotv, 2.2);
@@ -267,13 +266,41 @@ function supportsWebGL() {
     }
 }
 
-export default function Hero3DChromeStar({ paused = false, label }) {
+let cachedStarGeos = null
+function getStarGeometries() {
+    if (!cachedStarGeos) {
+        cachedStarGeos = {
+            bigGeo: createBeveledStarGeometry({
+                rx: 1.48,
+                ry: 2.35,
+                pinch: 0.105,
+                skew: 0.28,
+                thickness: 0.22,
+            }),
+            smallGeo: createBeveledStarGeometry({
+                rx: 1.55,
+                ry: 2.2,
+                pinch: 0.115,
+                skew: -0.22,
+                thickness: 0.22,
+            }),
+        }
+    }
+    return cachedStarGeos
+}
+
+export default function Hero3DChromeStar({ paused = false, pointerRef = null, label }) {
     const containerRef = useRef(null)
     const pausedRef = useRef(paused)
+    const revealHiddenRef = useRef(false)
+    const wakeRef = useRef(null)
     const [webglReady] = useState(supportsWebGL)
 
     useEffect(() => {
         pausedRef.current = paused
+        if (!paused && !revealHiddenRef.current && wakeRef.current) {
+            wakeRef.current()
+        }
     }, [paused])
 
     useEffect(() => {
@@ -286,7 +313,6 @@ export default function Hero3DChromeStar({ paused = false, label }) {
             renderer = new THREE.WebGLRenderer({
                 antialias: true,
                 alpha: true,
-                powerPreference: 'high-performance',
             })
         } catch {
             return
@@ -306,21 +332,8 @@ export default function Hero3DChromeStar({ paused = false, label }) {
             side: THREE.DoubleSide,
         })
 
-        // Two razor-sharp beveled chrome stars with contrasting sizes
-        const bigGeo = createBeveledStarGeometry({
-            rx: 1.48,
-            ry: 2.35,
-            pinch: 0.105,
-            skew: 0.28,
-            thickness: 0.22,
-        })
-        const smallGeo = createBeveledStarGeometry({
-            rx: 1.55,
-            ry: 2.2,
-            pinch: 0.115,
-            skew: -0.22,
-            thickness: 0.22,
-        })
+        // Shared module-cached star geometries (built once, zero StrictMode double-compute)
+        const { bigGeo, smallGeo } = getStarGeometries()
 
         const bigStar = new THREE.Mesh(bigGeo, material)
         const smallStar = new THREE.Mesh(smallGeo, material)
@@ -365,7 +378,7 @@ export default function Hero3DChromeStar({ paused = false, label }) {
             layout.bigScale = bigScale
             layout.smallScale = smallScale
 
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
             renderer.setSize(width, height, false)
         }
 
@@ -381,6 +394,9 @@ export default function Hero3DChromeStar({ paused = false, label }) {
             )
         }
 
+        let pxSmooth = 0
+        let pySmooth = 0
+
         const applyPose = (t) => {
             // Smooth quartic ease-out fly-in from off-screen left & right curving into exact final positions
             const bigRaw = pausedRef.current ? 1 : Math.min(Math.max(t / 1.32, 0), 1)
@@ -391,7 +407,7 @@ export default function Hero3DChromeStar({ paused = false, label }) {
             const bigRem = 1 - bigU
             const smallRem = 1 - smallU
 
-            // Upper-right star: sweeps in from off-screen right, dips smoothly, curves up-left into final spot
+            // Upper-right star (closer foreground plane): stronger parallax shift & slight 3D look-tilt
             quadBezier(
                 bigStar.position,
                 layout.halfW + 2.8,
@@ -403,9 +419,11 @@ export default function Hero3DChromeStar({ paused = false, label }) {
                 layout.bigEnd,
                 bigU
             )
+            bigStar.position.x += pxSmooth * 0.46
+            bigStar.position.y -= pySmooth * 0.30
             bigStar.scale.setScalar(layout.bigScale * (0.76 + 0.24 * bigU))
 
-            // Lower-left star: sweeps in from off-screen left, arcs downward then upward into final spot
+            // Lower-left star (deeper midground plane): distinct subtler depth parallax
             quadBezier(
                 smallStar.position,
                 -layout.halfW - 2.6,
@@ -417,17 +435,19 @@ export default function Hero3DChromeStar({ paused = false, label }) {
                 layout.smallEnd,
                 smallU
             )
+            smallStar.position.x -= pxSmooth * 0.26
+            smallStar.position.y += pySmooth * 0.18
             smallStar.scale.setScalar(layout.smallScale * (0.74 + 0.26 * smallU))
 
-            // Subtle banking tilt during fly-in that unwinds smoothly into the poised limited 3D rocking pose
+            // Subtle banking tilt during fly-in + differentiated mouse tilt
             bigStar.rotation.set(
-                0.18 + Math.cos(t * 0.56) * 0.08 + bigRem * 0.32,
-                -0.28 + Math.sin(t * 0.66) * 0.14 - bigRem * 0.95,
+                0.18 + Math.cos(t * 0.56) * 0.08 + bigRem * 0.32 + pySmooth * 0.11,
+                -0.28 + Math.sin(t * 0.66) * 0.14 - bigRem * 0.95 + pxSmooth * 0.15,
                 -0.14 + Math.sin(t * 0.48) * 0.04 + bigRem * 0.48
             )
             smallStar.rotation.set(
-                -0.16 + Math.sin(t * 0.52) * 0.08 - smallRem * 0.28,
-                0.34 + Math.cos(t * 0.62) * 0.15 + smallRem * 0.9,
+                -0.16 + Math.sin(t * 0.52) * 0.08 - smallRem * 0.28 - pySmooth * 0.08,
+                0.34 + Math.cos(t * 0.62) * 0.15 + smallRem * 0.9 - pxSmooth * 0.11,
                 0.22 + Math.cos(t * 0.44) * 0.045 - smallRem * 0.46
             )
         }
@@ -441,17 +461,37 @@ export default function Hero3DChromeStar({ paused = false, label }) {
         let inView = true
         let elapsed = 0.0
         let lastTime = performance.now()
+        let lastRender = 0
 
         renderer.render(scene, camera)
 
+        const isEffectivelyPaused = () =>
+            pausedRef.current || revealHiddenRef.current || document.hidden
+
         const tick = (now) => {
             rafId = 0
-            if (!inView || pausedRef.current) return
+            if (!inView || isEffectivelyPaused()) return
+
+            const ptr = pointerRef?.current
+            const targetPx = ptr ? ptr.nx : 0
+            const targetPy = ptr ? ptr.ny : 0
+            const parallaxSettling = Math.hypot(targetPx - pxSmooth, targetPy - pySmooth) > 0.004
+
+            // Smooth 60fps during 1.45s fly-in or mouse parallax motion, then gentle 24fps ambient rocking
+            if (elapsed > 1.45 && !parallaxSettling && now - lastRender < 40) {
+                rafId = requestAnimationFrame(tick)
+                return
+            }
 
             const dt = Math.min((now - lastTime) / 1000, 0.05)
             lastTime = now
+            lastRender = now
             elapsed += dt
             uniforms.uTime.value = elapsed
+
+            const follow = 1 - Math.exp(-6.5 * dt)
+            pxSmooth += (targetPx - pxSmooth) * follow
+            pySmooth += (targetPy - pySmooth) * follow
 
             applyPose(elapsed)
             renderer.render(scene, camera)
@@ -459,11 +499,12 @@ export default function Hero3DChromeStar({ paused = false, label }) {
         }
 
         const startLoop = () => {
-            if (!rafId && inView && !pausedRef.current) {
+            if (!rafId && inView && !isEffectivelyPaused()) {
                 lastTime = performance.now()
                 rafId = requestAnimationFrame(tick)
             }
         }
+        wakeRef.current = startLoop
 
         const stopLoop = () => {
             if (rafId) {
@@ -471,6 +512,24 @@ export default function Hero3DChromeStar({ paused = false, label }) {
                 rafId = 0
             }
         }
+
+        const onRevealExpanded = (e) => {
+            revealHiddenRef.current = Boolean(e.detail?.expanded)
+            if (revealHiddenRef.current) {
+                stopLoop()
+            } else {
+                startLoop()
+            }
+        }
+        const onVisibility = () => {
+            if (document.hidden) {
+                stopLoop()
+            } else {
+                startLoop()
+            }
+        }
+        window.addEventListener('hero-reveal-expanded', onRevealExpanded)
+        document.addEventListener('visibilitychange', onVisibility)
 
         const io = new IntersectionObserver(
             ([entry]) => {
@@ -496,17 +555,17 @@ export default function Hero3DChromeStar({ paused = false, label }) {
 
         return () => {
             stopLoop()
+            window.removeEventListener('hero-reveal-expanded', onRevealExpanded)
+            document.removeEventListener('visibilitychange', onVisibility)
             io.disconnect()
             ro.disconnect()
-            bigGeo.dispose()
-            smallGeo.dispose()
             material.dispose()
             renderer.dispose()
             if (renderer.domElement.parentNode === container) {
                 container.removeChild(renderer.domElement)
             }
         }
-    }, [webglReady])
+    }, [webglReady, pointerRef])
 
     if (!webglReady) return null
 

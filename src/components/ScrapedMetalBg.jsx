@@ -6,7 +6,7 @@ export default function ScrapedMetalBg({ className = '', maskClassName = '' }) {
         <div
             aria-hidden="true"
             style={{ backgroundImage: `url(${scrapedMetalTex})` }}
-            className={`pointer-events-none select-none bg-cover bg-center mix-blend-screen ${maskClassName} ${className}`}
+            className={`pointer-events-none select-none bg-cover bg-center ${maskClassName} ${className}`}
         />
     )
 }
