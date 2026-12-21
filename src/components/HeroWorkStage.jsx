@@ -127,13 +127,14 @@ export default function HeroWorkStage() {
         <div id="werk" className="relative h-[100svh] w-full overflow-hidden bg-canvas">
             <Navbar onGoHero={returnToHero} onGoProjects={handleGoProjects} />
 
-            {/* Hero Layer: zooms out noticeably deeper into the void before Projects rush past the lens */}
+            {/* Hero Layer: zooms out noticeably deeper into the void before Projects rush past the lens.
+                Keep filter unset at rest so Chromium never breaks .hero-focus-blur backdrop-filter inside reveal scenes! */}
             <div
                 aria-hidden={!isHero}
-                className={`absolute inset-0 z-10 touch-none transition-[opacity,scale,transform,filter,visibility] duration-[780ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`absolute inset-0 z-10 touch-none transition-[opacity,scale,visibility] duration-[780ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isHero
-                        ? 'visible pointer-events-auto scale-100 opacity-100 blur-0'
-                        : 'invisible pointer-events-none scale-[0.80] opacity-0 blur-[8px]'
+                        ? 'visible pointer-events-auto opacity-100'
+                        : 'invisible pointer-events-none scale-[0.80] opacity-0'
                 }`}
             >
                 <Hero active={isHero} onViewWork={handleGoProjects} />
