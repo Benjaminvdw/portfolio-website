@@ -173,15 +173,15 @@
 /* Depth-of-field focus lens: active by default inside reveal scenes so expansion is 100% seamless with zero blur pop-in */
 .hero-focus-blur {
   pointer-events: none;
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  mask-image: radial-gradient(
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: radial-gradient(
     circle at var(--focus-x, 50%) var(--focus-y, 50%),
     transparent 115px,
     rgba(0, 0, 0, 0.35) 185px,
     black 275px
   );
-  -webkit-mask-image: radial-gradient(
+  mask-image: radial-gradient(
     circle at var(--focus-x, 50%) var(--focus-y, 50%),
     transparent 115px,
     rgba(0, 0, 0, 0.35) 185px,
