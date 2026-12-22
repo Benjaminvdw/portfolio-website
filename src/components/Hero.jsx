@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
 import Hero3DChromeStar from './Hero3DChromeStar.jsx'
 import HeroSceneReveal from './HeroSceneReveal.jsx'
 import StretchHeadline from './StretchHeadline.jsx'
@@ -171,6 +172,17 @@ export default function Hero({ active = true, onViewWork }) {
                             className="surface-metal inline-flex min-h-12 items-center justify-center rounded-sm px-6 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
                         >
                             {t.hero.contact}
+                        </a>
+                        <a
+                            href="/Benjamin-van-der-Westen-CV.pdf"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t.hero.cvLabel}
+                            onMouseMove={onHoverLightMove}
+                            className="surface-metal inline-flex min-h-12 items-center justify-center gap-1.5 rounded-sm px-5 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                        >
+                            {t.hero.cv}
+                            <ArrowUpRight size={15} strokeWidth={1.65} aria-hidden="true" />
                         </a>
                     </motion.div>
                 </div>

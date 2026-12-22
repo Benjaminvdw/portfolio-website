@@ -21,6 +21,8 @@ export default {
         ],
         viewWork: 'Bekijk mijn werk',
         contact: 'Neem contact op',
+        cv: 'CV',
+        cvLabel: 'Open CV (PDF)',
         scrollToWork: 'Scroll naar mijn werk',
         sceneLabel: 'Twee 3D vloeibaar-chroom vierpuntige sterren',
         revealScene: 'Onthul 3D gouden ketting-scène',

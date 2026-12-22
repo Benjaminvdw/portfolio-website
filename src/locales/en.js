@@ -20,6 +20,8 @@ export default {
         ],
         viewWork: 'View my work',
         contact: 'Get in touch',
+        cv: 'CV',
+        cvLabel: 'Open CV (PDF)',
         scrollToWork: 'Scroll to my work',
         sceneLabel: 'Two 3D liquid chrome four-point stars',
         revealScene: 'Reveal 3D gold chain scene',
