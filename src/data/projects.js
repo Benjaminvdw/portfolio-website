@@ -18,7 +18,7 @@ export const projects = [
         tech: [siKotlin, siJetpackcompose, siSupabase, siCloudflareworkers],
         image: tapelogs,
         video: '/tapelogs.mp4',
-        url: 'https://tapelogs.benjaminvdw.dev/',
+        url: 'https://about.tapelogs.app/',
     },
     {
         id: 'artoller',
