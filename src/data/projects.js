@@ -61,17 +61,17 @@ export const projects = [
         url: 'https://iambenji.net/',
         github: 'https://github.com/Benjaminvdw/iambenji',
         lighthouse: {
-            summary: '93 · 100 · 100 · 100',
+            summary: '100 · 100 · 100 · 100',
             hosts: [
                 {
-                    domain: 'iambenji.net · mobile',
-                    scores: { performance: 93, accessibility: 100, bestPractices: 100, seo: 100 },
-                    vitals: 'LCP 3.1s · 0ms TBT · 0 CLS',
+                    domain: 'iambenji.net · desktop',
+                    scores: { performance: 100, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 0.7s · 0ms TBT · 0.04 CLS · 304 KiB',
                 },
                 {
-                    domain: 'iambenji.net · desktop',
-                    scores: { performance: 79, accessibility: 100, bestPractices: 100, seo: 100 },
-                    vitals: 'LCP 4.0s · 0ms TBT · 0.04 CLS',
+                    domain: 'iambenji.net · mobile',
+                    scores: { performance: 99, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 2.1s · 0ms TBT · 0 CLS · 304 KiB',
                 },
             ],
         },
