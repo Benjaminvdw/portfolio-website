@@ -54,11 +54,27 @@ export const projects = [
         id: 'iambenji',
         title: 'Iambenji.net',
         category: 'web',
-        accent: '#5d6ea8',
+        accent: '#415c3e',
         tech: [siReact, siVite, siThreedotjs, siCloudflare],
         image: iambenji,
-        url: 'https://iambenji.pages.dev/',
+        video: '/iambenji.mp4',
+        url: 'https://iambenji.net/',
         github: 'https://github.com/Benjaminvdw/iambenji',
+        lighthouse: {
+            summary: '93 · 100 · 100 · 100',
+            hosts: [
+                {
+                    domain: 'iambenji.net · mobile',
+                    scores: { performance: 93, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 3.1s · 0ms TBT · 0 CLS',
+                },
+                {
+                    domain: 'iambenji.net · desktop',
+                    scores: { performance: 79, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 4.0s · 0ms TBT · 0.04 CLS',
+                },
+            ],
+        },
     },
     {
         id: 'bramblebeat',
