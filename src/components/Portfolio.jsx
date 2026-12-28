@@ -8,6 +8,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { onHoverLightMove } from '../utils/hoverLight'
 import ProjectLensCarousel from './ProjectLensCarousel.jsx'
 import SplitFlapText from './SplitFlapText.jsx'
+import LighthouseGraph from './LighthouseGraph.jsx'
 
 function formatDomain(url) {
     try {
@@ -24,7 +25,7 @@ export default function Portfolio({
     wheelLockUntilRef = null,
     onNavigateDown = null,
 }) {
-    const { t } = useLanguage()
+    const { t, lang } = useLanguage()
     const reducedMotion = Boolean(useReducedMotion())
 
     const [viewMode, setViewMode] = useState('lens') // 'lens' | 'grid'
@@ -190,6 +191,9 @@ export default function Portfolio({
     const activeBackdropProject = focusedProject || projects[0]
     const primaryHref = selectedProject ? selectedProject.url || selectedProject.github || null : null
     const activeVideoSrc = selectedProject?.video || null
+    const selectedAuditHref = selectedProject?.auditPdf
+        ? selectedProject.auditPdf[lang] || selectedProject.auditPdf.en
+        : null
 
     return (
         <section
@@ -493,7 +497,7 @@ export default function Portfolio({
 
                                     {/* Secondary full-bleed project visual frame below inside the scrollable showcase */}
                                     <div
-                                        className="flex w-full items-center justify-center p-6 sm:p-12 lg:p-16"
+                                        className="flex w-full flex-col items-center gap-10 p-6 sm:p-12 lg:p-16"
                                         style={{
                                             background: `linear-gradient(180deg, ${selectedProject.accent}24 0%, #08080d 100%)`,
                                         }}
@@ -503,6 +507,12 @@ export default function Portfolio({
                                             alt={selectedProject.title}
                                             className="w-full max-w-4xl rounded-sm object-cover shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
                                         />
+                                        {selectedProject.lighthouse && (
+                                            <LighthouseGraph
+                                                data={selectedProject.lighthouse}
+                                                auditHref={selectedAuditHref}
+                                            />
+                                        )}
                                     </div>
                                 </>
                             ) : (
@@ -579,6 +589,49 @@ export default function Portfolio({
                                                     className="inline-flex items-center gap-1 font-medium text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
                                                 >
                                                     {formatDomain(selectedProject.url)}
+                                                    <ArrowUpRight size={13} strokeWidth={1.75} />
+                                                </a>
+                                            </dd>
+                                        </div>
+                                    )}
+
+                                    {selectedProject.webAppUrl && (
+                                        <div>
+                                            <dt className="text-muted">{t.portfolio.meta.webApp}</dt>
+                                            <dd className="mt-1">
+                                                <a
+                                                    href={selectedProject.webAppUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 font-medium text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                                >
+                                                    {formatDomain(selectedProject.webAppUrl)}
+                                                    <ArrowUpRight size={13} strokeWidth={1.75} />
+                                                </a>
+                                            </dd>
+                                        </div>
+                                    )}
+
+                                    {selectedProject.lighthouse?.summary && (
+                                        <div>
+                                            <dt className="text-muted">{t.portfolio.meta.lighthouse}</dt>
+                                            <dd className="mt-1 font-medium tabular-nums text-ink">
+                                                {selectedProject.lighthouse.summary}
+                                            </dd>
+                                        </div>
+                                    )}
+
+                                    {selectedAuditHref && (
+                                        <div>
+                                            <dt className="text-muted">{t.portfolio.meta.audit}</dt>
+                                            <dd className="mt-1">
+                                                <a
+                                                    href={selectedAuditHref}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 font-medium text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                                >
+                                                    {t.portfolio.auditReport}
                                                     <ArrowUpRight size={13} strokeWidth={1.75} />
                                                 </a>
                                             </dd>

@@ -19,6 +19,26 @@ export const projects = [
         image: tapelogs,
         video: '/tapelogs.mp4',
         url: 'https://about.tapelogs.app/',
+        webAppUrl: 'https://tapelogs.app/',
+        auditPdf: {
+            en: '/Tapelogs-Security-Self-Audit-EN.pdf',
+            nl: '/Tapelogs-Security-Self-Audit-NL.pdf',
+        },
+        lighthouse: {
+            summary: '100 · 100 · 100 · 100',
+            hosts: [
+                {
+                    domain: 'about.tapelogs.app',
+                    scores: { performance: 100, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 0.3s desktop · 1.0s mobile · 0ms TBT · 0 CLS · 73 KiB',
+                },
+                {
+                    domain: 'tapelogs.app',
+                    scores: { performance: 100, accessibility: 100, bestPractices: 100, seo: 100 },
+                    vitals: 'LCP 1.9s mobile · 0ms TBT · 0 CLS · 179 KiB',
+                },
+            ],
+        },
     },
     {
         id: 'artoller',
